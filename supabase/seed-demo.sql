@@ -1,5 +1,6 @@
 -- =====================================================================
 -- Sellito: demo shop "Café Demo"
+-- Only for a NEW, empty project, after running every file in supabase/migrations/.
 -- BEFORE running:
 --   1. Create the owner login in Supabase → Authentication → Users → Add user.
 --   2. In the SQL Editor, change the email on the line marked  <-- CHANGE THIS
@@ -16,12 +17,12 @@ begin
     raise exception 'No hay ningún usuario con el email %. Crealo primero en Authentication → Users.', v_owner_email;
   end if;
 
-  insert into public.shops (name, slug, brand_color)
-  values ('Café Demo', 'cafe-demo', '#6B4F3A')
+  insert into public.shops (name, slug, brand_color, stamp_color, card_symbol)
+  values ('Café Demo', 'cafe-demo', '#3B2416', '#D9A066', 'cup')
   returning id into v_shop_id;
 
-  insert into public.locations (shop_id, name, address)
-  values (v_shop_id, 'Sucursal Palermo', 'Av. Santa Fe 1234, CABA');
+  insert into public.locations (shop_id, name, address, latitude, longitude)
+  values (v_shop_id, 'Sucursal Palermo', 'Av. Santa Fe 1234, CABA', -34.5886, -58.4303);
 
   insert into public.staff (shop_id, user_id, role, name)
   values (v_shop_id, v_user_id, 'owner', 'Dueño Demo');

@@ -12,6 +12,7 @@ A multi-tenant SaaS for small shops in Argentina (coffee shops and hair salons f
 - Card length: the shop chooses 8 or 10 stamps for the main reward.
 - Optional middle reward at a stamp number the shop picks (e.g. 5 of 10, or 4 of 8).
 - Optional: welcome stamp, stamp expiry after N days without a visit, birthday reward, max stamps per card per day (default 1).
+- Stamp expiry is rolling: it is N days after the last stamp, so every visit pushes it forward. When expiry is on, the card shows the current expiry date (e.g. "Tus sellos vencen el 28/02/2027") and it updates with each stamp.
 
 ## Stack
 - Next.js (App Router) + TypeScript, deployed on Vercel.
@@ -51,9 +52,22 @@ shops, locations, staff, programs, form_fields, customers, cards, stamp_events, 
 5. Staff scanner + live card updates. (Demo-ready here.)
 6. Dashboard. 7. Shop settings + poster. 8. Automations. 9. Self-signup, billing (Mercado Pago), admin, privacy pages.
 
+## Brand (decided)
+- Logo: a scalloped stamp (24-point zigzag edge) with an "S" drawn as one thick line that ends exactly at the stamp's edge. Reference board: https://claude.ai/artifact/3j5GFwmCna3b6mJevkqWh3
+- Colors: Mandarina #FF7A2F (primary, buttons, accents), Tinta #16131F (text, dark backgrounds), Crema #FFF4E8 (warm backgrounds), Blanco #FFFFFF, Gris tinta #4A4458 (secondary text).
+- Fonts (Google Fonts): Bricolage Grotesque 700/800 for headings, DM Sans 400/500/700 for text.
+- Sellito's brand is for the owner panel, scanner, website and marketing. Each shop's card uses the shop's own colors.
+
+## Card template (decided)
+- Same scalloped stamp shape for the stamps on the card.
+- Optional shop photo behind the stamps (wallet strip/hero image), with a dark overlay so stamps stay readable; without a photo, a plain shop color.
+- The shop's symbol (icon from a list such as cup or scissors, or the shop's own icon) at the top of the card and inside each earned stamp. The top can also show the shop's initials or logo.
+- No customer name on the card. QR centered at the bottom with a short line: "Mostralo en caja para sumar tu sello".
+- Front: stamps, stamp counter, next reward, middle reward or expiry date. Back: rules, address, links, privacy text.
+
 ## Design checkpoints (remind the owner)
 Before starting these steps, stop and remind the owner to decide the design first:
-- Before step 3: Sellito brand basics (logo, colors, font) and the demo shop's look.
+- Before step 3: DONE (brand and card template decided, see above).
 - Step 3 (wallet card), step 4 (signup page), step 5 (scanner): agree the design before building the screens.
 - Before the first demo to shops: one polish pass over card, signup page and panel.
 - Step 7: poster and sticker.

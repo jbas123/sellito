@@ -2,6 +2,8 @@
 .secrets/
 node_modules/
 .DS_Store
+# Personal Claude Code settings (can hold local permissions and paths)
+.claude/settings.local.json
 
 # .env.example only has placeholders (no real secrets), so it IS committed
 !.env.example

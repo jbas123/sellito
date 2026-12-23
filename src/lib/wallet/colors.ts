@@ -1,0 +1,40 @@
+// Small color helpers for the card. Each shop only picks two colors
+// (background and stamps); the in-between shades are calculated here.
+
+function toRgb(hex: string): [number, number, number] {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function toHex([r, g, b]: [number, number, number]): string {
+  return "#" + [r, g, b].map((c) => Math.round(c).toString(16).padStart(2, "0")).join("");
+}
+
+// Mix a color with another one. amount 0 = original, 1 = the other color.
+function mix(hex: string, other: string, amount: number): string {
+  const a = toRgb(hex);
+  const b = toRgb(other);
+  return toHex([0, 1, 2].map((i) => a[i] + (b[i] - a[i]) * amount) as [number, number, number]);
+}
+
+// Is the color light? (Then we darken instead of lighten, so shades stay visible.)
+function isLight(hex: string): boolean {
+  const [r, g, b] = toRgb(hex);
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.6;
+}
+
+// The shades used by the stamps image, based on the shop's two colors.
+// For Café Demo (#3B2416 + #D9A066) they come out close to the agreed design.
+export function cardShades(background: string, stampColor: string) {
+  const light = isLight(background);
+  const towards = light ? "#000000" : "#FFFFFF";
+  // Empty stamps lean towards the stamp color, so they stay warm (or cool).
+  const emptyTowards = light ? "#000000" : stampColor;
+  return {
+    panel: mix(background, towards, 0.07),            // image background
+    emptyFill: mix(background, emptyTowards, 0.17),   // stamp not earned yet
+    emptyRing: mix(background, emptyTowards, 0.45),   // its border
+    // Numbers 5 / 10 and the final ring: a warm light (or dark) tone.
+    text: light ? mix(background, "#000000", 0.85) : mix(stampColor, "#FFFFFF", 0.75),
+  };
+}
