@@ -35,7 +35,7 @@ begin
   ) values (
     v_shop_id, 'Tarjeta de café', 10, 'Café gratis',
     5, 'Medialuna gratis',
-    true, 90, 'Café con medialuna de cumpleaños', 1
+    true, 90, 'Café con medialuna', 1
   );
 
   insert into public.form_fields (shop_id, field_key, label, field_type, required, position) values
