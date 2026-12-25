@@ -60,7 +60,7 @@ export async function loadWalletShop(slug: string): Promise<WalletShop | null> {
 
 // Bump this when we change how the images are drawn (sizes, shades...),
 // so every shop's images get a new URL and phones download them again.
-const IMAGE_DRAWING_VERSION = 2;
+const IMAGE_DRAWING_VERSION = 3;
 
 // A short code that changes whenever the card's look changes.
 // It goes at the end of image URLs (?v=...), so phones download the new

@@ -10,7 +10,7 @@
 // Updating the same card lets us watch it change on the phone.
 
 import { randomUUID } from "node:crypto";
-import { googleWalletAuth, WALLET_API } from "@/lib/wallet/google/auth";
+import { googleWalletClient, WALLET_API } from "@/lib/wallet/google/auth";
 import { buildLoyaltyObject } from "@/lib/wallet/google/loyalty-object";
 import { googleSaveLink } from "@/lib/wallet/google/save-link";
 import { loadWalletShop } from "@/lib/wallet/shop-data";
@@ -51,7 +51,7 @@ async function main() {
     return;
   }
 
-  const client = await googleWalletAuth().getClient();
+  const client = googleWalletClient();
   const url = `${WALLET_API}/loyaltyObject`;
   const existing = await client.request({ url: `${url}/${body.id}`, validateStatus: () => true });
   if (existing.status === 404) {

@@ -5,7 +5,7 @@
 //
 // Run it again after changing the shop's design, rules or locations.
 
-import { googleWalletAuth, WALLET_API } from "@/lib/wallet/google/auth";
+import { googleWalletClient, WALLET_API } from "@/lib/wallet/google/auth";
 import { buildLoyaltyClass } from "@/lib/wallet/google/loyalty-class";
 import { loadWalletShop } from "@/lib/wallet/shop-data";
 
@@ -24,7 +24,7 @@ async function main() {
     return;
   }
 
-  const client = await googleWalletAuth().getClient();
+  const client = googleWalletClient();
   const url = `${WALLET_API}/loyaltyClass`;
   const existing = await client.request({ url: `${url}/${body.id}`, validateStatus: () => true });
 

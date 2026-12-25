@@ -1,6 +1,6 @@
 import "server-only";
 import { readFileSync } from "node:fs";
-import { GoogleAuth } from "google-auth-library";
+import { JWT } from "google-auth-library";
 
 // Logs in to the Google Wallet API as our service account.
 // Locally the key is a file (.secrets/google-wallet-key.json).
@@ -12,7 +12,7 @@ export const WALLET_API = "https://walletobjects.googleapis.com/walletobjects/v1
 type ServiceAccountKey = { client_email: string; private_key: string };
 
 let key: ServiceAccountKey | null = null;
-let auth: GoogleAuth | null = null;
+let client: JWT | null = null;
 
 // The service account key, read once from the env variable or the file.
 export function serviceAccountKey(): ServiceAccountKey {
@@ -26,13 +26,16 @@ export function serviceAccountKey(): ServiceAccountKey {
   return key;
 }
 
-export function googleWalletAuth(): GoogleAuth {
-  if (auth) return auth;
-  auth = new GoogleAuth({
-    credentials: serviceAccountKey(),
+// The client that talks to the Wallet API, logged in as the service account.
+export function googleWalletClient(): JWT {
+  if (client) return client;
+  const { client_email, private_key } = serviceAccountKey();
+  client = new JWT({
+    email: client_email,
+    key: private_key,
     scopes: ["https://www.googleapis.com/auth/wallet_object.issuer"],
   });
-  return auth;
+  return client;
 }
 
 export function issuerId(): string {
