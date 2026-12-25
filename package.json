@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "wallet:class": "tsx --env-file=.env.local --conditions=react-server scripts/google-wallet-class.ts"
+    "wallet:class": "tsx --env-file=.env.local --conditions=react-server scripts/google-wallet-class.ts",
+    "wallet:test-card": "tsx --env-file=.env.local --conditions=react-server scripts/google-wallet-test-card.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

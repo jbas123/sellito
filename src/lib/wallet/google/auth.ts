@@ -1,4 +1,5 @@
 import "server-only";
+import { readFileSync } from "node:fs";
 import { GoogleAuth } from "google-auth-library";
 
 // Logs in to the Google Wallet API as our service account.
@@ -8,17 +9,27 @@ import { GoogleAuth } from "google-auth-library";
 
 export const WALLET_API = "https://walletobjects.googleapis.com/walletobjects/v1";
 
+type ServiceAccountKey = { client_email: string; private_key: string };
+
+let key: ServiceAccountKey | null = null;
 let auth: GoogleAuth | null = null;
 
-export function googleWalletAuth(): GoogleAuth {
-  if (auth) return auth;
+// The service account key, read once from the env variable or the file.
+export function serviceAccountKey(): ServiceAccountKey {
+  if (key) return key;
   const json = process.env.GOOGLE_WALLET_KEY_JSON;
   const keyFile = process.env.GOOGLE_WALLET_KEY_FILE;
   if (!json && !keyFile) {
     throw new Error("Falta la llave de Google Wallet (GOOGLE_WALLET_KEY_JSON o GOOGLE_WALLET_KEY_FILE).");
   }
+  key = JSON.parse(json ?? readFileSync(keyFile!, "utf8")) as ServiceAccountKey;
+  return key;
+}
+
+export function googleWalletAuth(): GoogleAuth {
+  if (auth) return auth;
   auth = new GoogleAuth({
-    ...(json ? { credentials: JSON.parse(json) } : { keyFile }),
+    credentials: serviceAccountKey(),
     scopes: ["https://www.googleapis.com/auth/wallet_object.issuer"],
   });
   return auth;

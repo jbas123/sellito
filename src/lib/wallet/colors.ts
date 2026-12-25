@@ -32,8 +32,10 @@ export function cardShades(background: string, stampColor: string) {
   const emptyTowards = light ? "#000000" : stampColor;
   return {
     panel: mix(background, towards, 0.07),            // image background
-    emptyFill: mix(background, emptyTowards, 0.17),   // stamp not earned yet
-    emptyRing: mix(background, emptyTowards, 0.45),   // its border
+    // Stamp not earned yet, and its border: strong enough to stand out
+    // on a dark background.
+    emptyFill: mix(background, emptyTowards, 0.24),
+    emptyRing: mix(background, emptyTowards, 0.65),
     // Numbers 5 / 10 and the final ring: a warm light (or dark) tone.
     text: light ? mix(background, "#000000", 0.85) : mix(stampColor, "#FFFFFF", 0.75),
   };

@@ -1,17 +1,20 @@
-// Draws the stamps picture that goes on the wallet card, above the QR.
+// Draws the stamps picture that goes on the wallet card: the full-width
+// "hero" image below the QR. (Above the QR, Google shows it tiny and
+// twice, so we don't use that spot.)
 // One picture per (shop design, number of stamps): no customer data.
 
 import { cardShades } from "./colors";
 import { SYMBOLS, type SymbolName } from "./symbols";
 
-// Size of the PNG. Wide strip with 2 rows of stamps.
-// Google doesn't document the size of an image above the barcode:
-// we check it on a real phone and adjust if needed.
+// Size of the PNG: Google's recommended hero image size (wide strip).
+// 2 rows of stamps.
 export const STAMPS_IMAGE_SIZE = { width: 1032, height: 336 };
 
-const STAMP = 120; // size of each stamp, in pixels
-const GAP_X = 56;
-const GAP_Y = 32;
+// Small margins so the stamps are as big as possible.
+// 10 stamps: 5 × 150 + 4 × 50 = 950 of 1032 wide; 2 × 150 + 16 = 316 of 336 tall.
+const STAMP = 150; // size of each stamp, in pixels
+const GAP_X = 50;
+const GAP_Y = 16;
 
 // The scalloped stamp edge (24 points), on a 48x48 grid. Same as the brand.
 const SCALLOP =
@@ -59,7 +62,7 @@ export function StampsImage(input: StampsImageInput) {
                 key={n}
                 fill={shades.emptyFill}
                 ring={isMiddle ? input.stampColor : isFinal ? shades.text : shades.emptyRing}
-                ringWidth={isMiddle || isFinal ? 3 : 2}
+                ringWidth={isMiddle || isFinal ? 3 : 2.5}
                 label={isMiddle || isFinal ? String(n) : null}
                 labelColor={shades.text}
               />
@@ -112,7 +115,7 @@ function EmptyStamp(props: {
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            fontSize: 40,
+            fontSize: 50,
             color: props.labelColor,
           }}
         >

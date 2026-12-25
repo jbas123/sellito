@@ -13,12 +13,11 @@ const LANG = "es-419"; // Latin American Spanish
 const text = (value: string) => ({ defaultValue: { language: LANG, value } });
 const field = (fieldPath: string) => ({ firstValue: { fields: [{ fieldPath }] } });
 
-// Text-module ids that each customer's card (object) fills in (build step 5).
+// Text-module ids that each customer's card (object) fills in.
+// The stamp count is not a text: the stamps image (hero) already shows it.
 export const OBJECT_MODULES = {
-  stamps: "sellos",        // "Sellos" / "3 de 10"
   nextReward: "premio",    // "Medialuna gratis" / "Te faltan 2"
   expiry: "vence",         // "Tus sellos vencen" / "05/03/2027"
-  stampsImage: "imagen-sellos",
 } as const;
 
 // One class per program: if a shop changes program, it gets a new class.
@@ -27,17 +26,20 @@ export function loyaltyClassId(shop: WalletShop): string {
 }
 
 // The texts on the back of the card ("Detalles").
+// Google cuts long texts with "...", so each one must fit in 2 lines
+// on a phone (about 35 characters per line).
 function detailModules(shop: WalletShop) {
   const p = shop.program;
   const modules: { id: string; header: string; body: string }[] = [];
 
-  let howItWorks = `Sumás 1 sello por visita (máximo ${p.max_stamps_per_day} por día).`;
-  if (p.welcome_stamp) howItWorks += " Tu primer sello te lo regalamos al sumarte.";
+  let howItWorks = `1 sello por visita (máx. ${p.max_stamps_per_day} por día).`;
+  if (p.welcome_stamp) howItWorks += " ¡El primero es de regalo!";
   modules.push({ id: "como-funciona", header: "Cómo funciona", body: howItWorks });
 
-  const rewards = [`A los ${p.stamps_required} sellos: ${p.reward_name}.`];
+  // One line per reward. Names are max 20 characters, so each line fits.
+  const rewards = [`${p.stamps_required} sellos: ${p.reward_name}`];
   if (p.middle_reward_at && p.middle_reward_name) {
-    rewards.unshift(`A los ${p.middle_reward_at} sellos: ${p.middle_reward_name}.`);
+    rewards.unshift(`${p.middle_reward_at} sellos: ${p.middle_reward_name}`);
   }
   modules.push({ id: "premios", header: "Premios", body: rewards.join("\n") });
 
@@ -45,26 +47,26 @@ function detailModules(shop: WalletShop) {
     modules.push({
       id: "vencimiento",
       header: "Vencimiento",
-      body: `Tus sellos vencen ${p.stamp_expiry_days} días después de tu última visita. Cada visita corre la fecha.`,
+      body: `Vencen a los ${p.stamp_expiry_days} días de tu última visita.`,
     });
   }
   if (p.birthday_reward_name) {
     modules.push({
       id: "cumple",
       header: "Cumpleaños",
-      body: `En tu cumpleaños te regalamos: ${p.birthday_reward_name}.`,
+      body: `En tu cumple te regalamos: ${p.birthday_reward_name}.`,
     });
   }
 
-  const addresses = shop.locations
-    .map((l) => (l.address ? `${l.name} · ${l.address}` : l.name))
-    .join("\n");
+  // One line per location: just the address (the location name is
+  // usually just the neighborhood, and the address already says where).
+  const addresses = shop.locations.map((l) => l.address ?? l.name).join("\n");
   if (addresses) modules.push({ id: "donde", header: "Dónde estamos", body: addresses });
 
   modules.push({
     id: "datos",
     header: "Tus datos",
-    body: `${shop.name} usa tus datos solo para tu tarjeta de sellos. Podés pedir que los borremos cuando quieras.`,
+    body: "Solo los usamos para tu tarjeta. Podés pedir que los borremos.",
   });
   return modules;
 }
@@ -74,8 +76,10 @@ export function buildLoyaltyClass(shop: WalletShop) {
 
   return {
     id: loyaltyClassId(shop),
-    issuerName: shop.name,
-    programName: shop.program.name,
+    // Google shows programName big and issuerName small at the top, so the
+    // shop's name goes in programName and the program's in issuerName.
+    issuerName: shop.program.name,
+    programName: shop.name,
     programLogo: {
       sourceUri: { uri: images.logo },
       contentDescription: text(`Logo de ${shop.name}`),
@@ -89,24 +93,17 @@ export function buildLoyaltyClass(shop: WalletShop) {
     textModulesData: detailModules(shop),
     classTemplateInfo: {
       cardTemplateOverride: {
+        // A single row, so the card is short and the stamps image (hero,
+        // below the QR) stays as high as possible. Without expiry, the
+        // right side is empty and Google only shows the reward.
         cardRowTemplateInfos: [
           {
             twoItems: {
-              startItem: field(`object.textModulesData['${OBJECT_MODULES.stamps}']`),
-              endItem: field(`object.textModulesData['${OBJECT_MODULES.nextReward}']`),
+              startItem: field(`object.textModulesData['${OBJECT_MODULES.nextReward}']`),
+              endItem: field(`object.textModulesData['${OBJECT_MODULES.expiry}']`),
             },
           },
-          // Shops without expiry leave this empty, and Google hides the row.
-          { oneItem: { item: field(`object.textModulesData['${OBJECT_MODULES.expiry}']`) } },
         ],
-      },
-      // The stamps picture above the QR (see the design decision).
-      cardBarcodeSectionDetails: {
-        firstTopDetail: {
-          fieldSelector: {
-            fields: [{ fieldPath: `object.imageModulesData['${OBJECT_MODULES.stampsImage}'].mainImage` }],
-          },
-        },
       },
     },
   };
