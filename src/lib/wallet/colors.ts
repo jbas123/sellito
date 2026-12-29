@@ -23,6 +23,31 @@ function isLight(hex: string): boolean {
   return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.6;
 }
 
+// The colors of the shop's signup page, based on the same two colors.
+// Header and buttons use the card color; the page is a very light
+// version of the stamp color, so every shop's page feels like its card.
+export function pageShades(background: string, stampColor: string) {
+  const light = isLight(background);
+  const pageBg = mix(stampColor, "#FFFFFF", 0.9);
+  const ink = light ? "#1F1A17" : mix(background, "#000000", 0.3);
+  return {
+    brand: background,
+    stamp: stampColor,
+    onBrand: light ? mix(background, "#000000", 0.85) : mix(stampColor, "#FFFFFF", 0.85),
+    onBrandSoft: light ? mix(background, "#000000", 0.7) : mix(stampColor, "#FFFFFF", 0.6),
+    emptyRing: light ? mix(background, "#000000", 0.35) : mix(background, stampColor, 0.5),
+    pageBg,
+    ink,
+    // Secondary text: light enough to look secondary, dark enough to read (≥ 4.5:1).
+    muted: mix(ink, pageBg, 0.34),
+    border: mix(stampColor, "#FFFFFF", 0.62),
+    soft: mix(stampColor, "#FFFFFF", 0.78),
+    field: mix(stampColor, "#FFFFFF", 0.84),
+  };
+}
+
+export type PageShades = ReturnType<typeof pageShades>;
+
 // The shades used by the stamps image, based on the shop's two colors.
 // For Café Demo (#3B2416 + #D9A066) they come out close to the agreed design.
 export function cardShades(background: string, stampColor: string) {

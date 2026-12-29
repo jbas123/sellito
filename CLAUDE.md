@@ -52,6 +52,19 @@ shops, locations, staff, programs, form_fields, customers, cards, stamp_events, 
 5. Staff scanner + live card updates. (Demo-ready here.)
 6. Dashboard. 7. Shop settings + poster. 8. Automations. 9. Self-signup, billing (Mercado Pago), admin, privacy pages.
 
+## Promised to customers (must be built)
+The signup page (/c/<slug>) and its privacy page promise these, so they are required, not optional:
+- Panel (step 6, customer list): a "Reenviar tarjeta" action for a customer. The "Ese WhatsApp ya está registrado" screen tells customers to ask the shop to resend their card.
+- Panel: see, correct and delete a customer's data, and turn off their promos. The privacy page says customers can ask for this at the till.
+- Apple Wallet (step 2): a customer who signed up on iPhone scans the poster again and gets their card with the stamps they already have.
+- The privacy page (/c/<slug>/privacidad) is a first version: a lawyer must review it before real shops use it.
+
+## Birthday reward: 2 modes (decided, build in the panel step, not before)
+The shop picks one in its settings:
+- (a) A fixed product: "En tu cumple te regalamos: <producto>." (what exists today: programs.birthday_reward_name).
+- (b) A surprise: "En tu cumple te llevás una sorpresa."
+In both modes the staff only marks "regalo de cumpleaños canjeado" when redeeming (no product to choose). The texts of the signup page, the privacy page and the wallet card (back) follow the chosen mode.
+
 ## Brand (decided)
 - Logo: a scalloped stamp (24-point zigzag edge) with an "S" drawn as one thick line that ends exactly at the stamp's edge. Reference board: https://claude.ai/artifact/3j5GFwmCna3b6mJevkqWh3
 - Colors: Mandarina #FF7A2F (primary, buttons, accents), Tinta #16131F (text, dark backgrounds), Crema #FFF4E8 (warm backgrounds), Blanco #FFFFFF, Gris tinta #4A4458 (secondary text).

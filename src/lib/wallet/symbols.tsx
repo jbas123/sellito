@@ -19,6 +19,11 @@ export const SYMBOLS = {
 
 export type SymbolName = keyof typeof SYMBOLS;
 
+// The scalloped stamp edge (24 points), on a 48x48 grid. Same as the brand.
+// Used by the card's stamps image and by the signup page.
+export const SCALLOP =
+  "24.0,2.0 29.0,5.2 35.0,4.9 37.8,10.2 43.1,13.0 42.8,19.0 46.0,24.0 42.8,29.0 43.1,35.0 37.8,37.8 35.0,43.1 29.0,42.8 24.0,46.0 19.0,42.8 13.0,43.1 10.2,37.8 4.9,35.0 5.2,29.0 2.0,24.0 5.2,19.0 4.9,13.0 10.2,10.2 13.0,4.9 19.0,5.2";
+
 export function isSymbolName(value: string): value is SymbolName {
   return value in SYMBOLS;
 }
