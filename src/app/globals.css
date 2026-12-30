@@ -10,6 +10,11 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  /* Sellito's brand colors: bg-tinta, text-mandarina... */
+  --color-mandarina: #ff7a2f;
+  --color-tinta: #16131f;
+  --color-crema: #fff4e8;
+  --color-gris-tinta: #4a4458;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -23,4 +28,14 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+}
+
+/* The big stamp when a stamp is added in the scanner: it lands like a real one. */
+@keyframes sellar {
+  from {
+    transform: rotate(-8deg) scale(1.35);
+  }
+  to {
+    transform: rotate(-8deg) scale(1);
+  }
 }

@@ -4,7 +4,7 @@
 A multi-tenant SaaS for small shops in Argentina (coffee shops and hair salons first) that replaces paper stamp cards with digital loyalty cards in Apple Wallet and Google Wallet.
 
 - Customer flow: scans a QR poster in the shop, opens the shop's branded signup page, fills a short form (name, WhatsApp phone, date of birth, marketing consent; email optional), and adds the card to Apple or Google Wallet. No customer app.
-- Staff flow: a mobile web scanner (camera) where staff log in, scan the card QR or search by name/phone/email, add a stamp, redeem a reward, or undo the last stamp (within 5 minutes).
+- Staff flow: a mobile web scanner (camera, /escaner) where staff pick their name and type a PIN, scan the card QR or search by name/phone/email, add a stamp, redeem a reward, or undo the last stamp (within 5 minutes).
 - Owner flow: a web dashboard with metrics, customer list, settings (card design, form fields, rules, staff, locations) and a printable poster.
 - After each stamp, the server updates the wallet card and the phone shows a lock-screen message like "Te faltan 3 sellos para tu café gratis".
 
@@ -21,7 +21,7 @@ A multi-tenant SaaS for small shops in Argentina (coffee shops and hair salons f
 - Apple Wallet: passkit-generator + Apple's pass web service endpoints + APNs. (Apple developer account pending; build Google first.)
 
 ## Data model (initial)
-shops, locations, staff, programs, form_fields, customers, cards, stamp_events, wallet_devices, campaigns.
+shops, locations, staff, programs, form_fields, customers, cards, stamp_events, wallet_devices, campaigns, signup_attempts, staff_pins, scanner_devices.
 - Every row that belongs to a shop has shop_id.
 - Row Level Security on EVERY table: a shop's staff can only read/write their own shop's data. Never skip this.
 - stamp_events logs who (staff), where (location), what (stamp/redeem/undo) and when.
@@ -59,6 +59,20 @@ The signup page (/c/<slug>) and its privacy page promise these, so they are requ
 - Apple Wallet (step 2): a customer who signed up on iPhone scans the poster again and gets their card with the stamps they already have.
 - The privacy page (/c/<slug>/privacidad) is a first version: a lawyer must review it before real shops use it.
 
+## Scanner (step 5, decided)
+- The owner logs in ONCE on the shop's phone (/escaner). The phone then keeps only a scanner code (scanner_devices), never the owner's session, so employees can't open the panel from it.
+- Each employee picks their name and types a 4-digit PIN; the shift lasts 12 hours. Employees have no email or login (staff.user_id is null). 5 wrong PINs = wait 5 minutes.
+- Scanning the QR adds the stamp right away. From "Buscar cliente" the staff taps "Sumar sello", and stamp_events.source is 'manual' (scanned = 'qr'). The database decides this, not the phone.
+- A stamp or a redeem can be undone for 5 minutes, only if it's the last thing on that card.
+- Main reward: the day it's redeemed adds no stamp; a full card gets no more stamps until it's redeemed. The welcome stamp doesn't count for the daily max.
+- All the rules live in database functions (supabase/migrations/20261229000001_scanner.sql). The phone never gets the full WhatsApp number or, when searching, the card id.
+- Google allows 3 lock-screen messages per card per day; an undo sends none.
+
+## The panel must have (step 6), because of the scanner
+- Employees: create, rename, turn off, and set or change their PIN (database function set_staff_pin).
+- History with the 'manual' stamps marked and a filter to review them.
+- Connected phones: see them and disconnect one (scanner_devices.revoked_at).
+
 ## Birthday reward: 2 modes (decided, build in the panel step, not before)
 The shop picks one in its settings:
 - (a) A fixed product: "En tu cumple te regalamos: <producto>." (what exists today: programs.birthday_reward_name).
@@ -81,7 +95,7 @@ In both modes the staff only marks "regalo de cumpleaños canjeado" when redeemi
 ## Design checkpoints (remind the owner)
 Before starting these steps, stop and remind the owner to decide the design first:
 - Before step 3: DONE (brand and card template decided, see above).
-- Step 3 (wallet card), step 4 (signup page), step 5 (scanner): agree the design before building the screens.
+- Step 3 (wallet card), step 4 (signup page), step 5 (scanner): DONE. Scanner design: https://claude.ai/artifact/NnyrPgWTt2tMPykAR3qhDx
 - Before the first demo to shops: one polish pass over card, signup page and panel.
 - Step 7: poster and sticker.
 Until then, use a simple, clean, mobile-first style.
