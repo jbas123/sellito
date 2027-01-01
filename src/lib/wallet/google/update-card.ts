@@ -3,7 +3,7 @@ import { missingText, nextRewardField } from "@/lib/rewards";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { loadWalletShop, type WalletShop } from "@/lib/wallet/shop-data";
 import { googleWalletClient, WALLET_API } from "./auth";
-import { buildLoyaltyObject, type WalletCard } from "./loyalty-object";
+import { buildLoyaltyObject, loyaltyObjectId, type WalletCard } from "./loyalty-object";
 
 // After a stamp, a reward or an undo: updates the customer's card in
 // Google Wallet and sends the lock-screen message.
@@ -86,5 +86,21 @@ export async function updateGoogleCard(cardId: string, news: CardNews): Promise<
   } catch (e) {
     // Only the error message: never the key, never customer data.
     console.error("Google Wallet: no pudimos actualizar una tarjeta:", (e as Error).message);
+  }
+}
+
+// A deleted customer: their card stops working. (Google doesn't let us
+// erase a card, only mark it as inactive. It never had personal data.)
+export async function retireGoogleCard(cardId: string): Promise<void> {
+  try {
+    const { status } = await googleWalletClient().request({
+      url: `${WALLET_API}/loyaltyObject/${loyaltyObjectId(cardId)}`,
+      method: "PATCH",
+      data: { state: "INACTIVE", messages: [] },
+      validateStatus: () => true,
+    });
+    if (status >= 300 && status !== 404) throw new Error(`Google respondió ${status}`);
+  } catch (e) {
+    console.error("Google Wallet: no pudimos apagar la tarjeta de un cliente borrado:", (e as Error).message);
   }
 }

@@ -76,7 +76,7 @@ export function parseBirthDate(day: string, month: string, year: string): string
   return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 }
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function readSignupForm(formData: FormData, fields: FormField[]) {
   const get = (key: string) => String(formData.get(key) ?? "").trim();

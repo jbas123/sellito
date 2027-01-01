@@ -50,14 +50,15 @@ shops, locations, staff, programs, form_fields, customers, cards, stamp_events, 
 3. Google Wallet card.
 4. Shop signup page (branded form, consent, "Add to wallet" button by device).
 5. Staff scanner + live card updates. (Demo-ready here.)
-6. Dashboard. 7. Shop settings + poster. 8. Automations. 9. Self-signup, billing (Mercado Pago), admin, privacy pages.
+6. Dashboard. 7. Shop settings + poster. 8. Automations (with the promos opt-out, see above). 9. Self-signup, billing (Mercado Pago), admin, privacy pages.
 
 ## Promised to customers (must be built)
 The signup page (/c/<slug>) and its privacy page promise these, so they are required, not optional:
-- Panel (step 6, customer list): a "Reenviar tarjeta" action for a customer. The "Ese WhatsApp ya está registrado" screen tells customers to ask the shop to resend their card.
+- Getting the card back is automatic: the customer scans the counter QR again with their WhatsApp and birth date, sees "Ya tenés tarjeta" and saves it again with their stamps. The "Ese WhatsApp ya está registrado" and "Demasiados intentos" screens say this.
+- Panel: "Reenviar tarjeta" for special cases only (see "Panel, part 6a").
 - Panel: see, correct and delete a customer's data, and turn off their promos. The privacy page says customers can ask for this at the till.
 - Apple Wallet (step 2): a customer who signed up on iPhone scans the poster again and gets their card with the stamps they already have.
-- The privacy page (/c/<slug>/privacidad) is a first version: a lawyer must review it before real shops use it.
+- The privacy page (/c/<slug>/privacidad) is a first version: a lawyer must review it before real shops use it (see "For the lawyer").
 
 ## Scanner (step 5, decided)
 - The owner logs in ONCE on the shop's phone (/escaner). The phone then keeps only a scanner code (scanner_devices), never the owner's session, so employees can't open the panel from it.
@@ -72,6 +73,24 @@ The signup page (/c/<slug>) and its privacy page promise these, so they are requ
 - Employees: create, rename, turn off, and set or change their PIN (database function set_staff_pin).
 - History with the 'manual' stamps marked and a filter to review them.
 - Connected phones: see them and disconnect one (scanner_devices.revoked_at).
+
+## Panel, part 6a (decided)
+Design: https://claude.ai/artifact/SgsGFngRBJdj6qLf3QoVXR
+- "Reenviar tarjeta": only the owner, from the panel, for special cases: the customer changed number (correct it in "Editar datos", then resend; they keep their stamps), forgot the birth date they typed, or is not at the shop. It opens the owner's own WhatsApp with the message written. The link lasts 7 days; an expired one shows "Este link venció. Pedile uno nuevo al comercio."
+- Promos: the panel can only turn them OFF. The customer turns them back on by ticking the box again on the signup page (counter QR). A ticked box saves the new consent date; an unticked box changes nothing.
+- Customers only change through the panel_* database functions (supabase/migrations/20261231000001_panel.sql), never with a direct update or delete, so these rules can't be skipped.
+- "Borrar cliente" does NOT delete the history, it makes it anonymous: name, WhatsApp, birth date, email and the extra form answers are erased, promos go off, and the wallet card stops working. Their stamps and redeems stay as "Cliente borrado", manual ones included, so the week's stamps and rewards don't go down and manual stamps can still be reviewed. Only the number of customers goes down by 1.
+- To be really anonymous, nothing left may lead to the person: the card also gets a new random id (the old one is in the QR on their phone) and its wallet_devices rows are deleted.
+- The same WhatsApp can sign up again later, as a new customer from zero.
+
+## Promos opt-out (required in step 8)
+- Every promo message must say how to stop receiving them (Ley 25.326 art. 27, Disposición DNPDP 4/2009). E.g. a last line: "Si no querés recibir más promos, respondé BAJA", and Sellito turns them off by itself.
+- Decide with the channel: BAJA only works where the customer can answer AND Sellito can read it (WhatsApp Business API). A message on the wallet card can't be answered: there it needs a link, e.g. "No quiero más promos" on the back of the card.
+
+## For the lawyer (review before real shops use Sellito)
+- The whole privacy page (/c/<slug>/privacidad).
+- Promos: is the opt-out line enough, and does each message also need the legal text that Disposición 4/2009 mentions?
+- Deleting a customer: is it enough to erase their data and keep the stamps and redeems as "Cliente borrado", or must the history go too? Review the new privacy page text that explains it.
 
 ## Birthday reward: 2 modes (decided, build in the panel step, not before)
 The shop picks one in its settings:

@@ -147,5 +147,3 @@ export function Footer() {
 
 export const primaryButton =
   `${headingFont} h-14 w-full rounded-2xl bg-(--brand) text-[19px] font-bold text-(--on-brand) disabled:opacity-70`;
-export const secondaryButton =
-  `${headingFont} flex h-14 w-full items-center justify-center rounded-2xl border-2 border-(--brand) text-lg font-bold text-(--brand)`;

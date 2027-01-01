@@ -11,7 +11,7 @@ import { Footer, headingFont, ShopHeader, ShopTheme } from "../parts";
 // it (Argentina, Ley 25.326 de Protección de los Datos Personales).
 // When the text changes, update LAST_UPDATED.
 
-const LAST_UPDATED = "28/12/2026";
+const LAST_UPDATED = "31/12/2026";
 
 export const metadata = { title: "Política de privacidad" };
 
@@ -63,7 +63,7 @@ async function Privacy({ params }: { params: Promise<{ slug: string }> }) {
             <li>Para tu tarjeta: sumar sellos, avisarte cuánto te falta y canjear premios.</li>
             <li>Para que recuperes tu tarjeta con tu WhatsApp y tu fecha de nacimiento.</li>
             {p.birthday_reward_name && <li>Para tu regalo de cumpleaños.</li>}
-            <li>Para mandarte novedades y promos, <strong>solo si lo aceptaste</strong>. Podés darte de baja cuando quieras.</li>
+            <li>Para mandarte novedades y promos, <strong>solo si lo aceptaste</strong>. Cada mensaje te dice cómo dejar de recibirlos.</li>
           </ul>
           <p className="mt-2">No vendemos tus datos ni los usamos para otra cosa.</p>
         </Section>
@@ -77,7 +77,11 @@ async function Privacy({ params }: { params: Promise<{ slug: string }> }) {
         </Section>
 
         <Section title="Cuánto tiempo">
-          <p>Mientras uses tu tarjeta, o hasta que nos pidas que los borremos.</p>
+          <p>
+            Mientras uses tu tarjeta, o hasta que nos pidas que los borremos. Si nos lo pedís, borramos tu nombre, tu WhatsApp, tu
+            fecha de nacimiento, tu email y cualquier otro dato que hayas dejado, y tu tarjeta deja de funcionar. En el historial
+            del comercio quedan los sellos y premios que ya se dieron, sin ningún dato que diga que fueron tuyos.
+          </p>
         </Section>
 
         <Section title="Tus derechos">

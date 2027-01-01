@@ -6,7 +6,7 @@ import type { SymbolName } from "@/lib/wallet/symbols";
 import { createCard, type SignupState } from "./actions";
 import {
   Footer, GoogleWalletButton, headingFont, IconCircle, NotificationSteps, Panel,
-  primaryButton, secondaryButton, ShopHeader, StampMark, StampsRow,
+  primaryButton, ShopHeader, StampMark, StampsRow,
 } from "./parts";
 
 // What the page needs to know about the shop (no customer data).
@@ -207,7 +207,12 @@ function Check({ name, defaultChecked, error, children }: {
   );
 }
 
-function Done({ shop, state }: { shop: SignupShopView; state: Extract<SignupState, { step: "done" }> }) {
+// "resent" = they came with the link the shop sent them, not from the form.
+export function Done({ shop, state, resent = false }: {
+  shop: Pick<SignupShopView, "name" | "symbol" | "stampsRequired">;
+  state: Extract<SignupState, { step: "done" }>;
+  resent?: boolean;
+}) {
   return (
     <main className="flex flex-col gap-7 px-6 pt-8">
       <div className="flex flex-col items-center text-center">
@@ -217,11 +222,12 @@ function Done({ shop, state }: { shop: SignupShopView; state: Extract<SignupStat
           <StampMark symbol={shop.symbol} size={104} strokeWidth={2.2} label="Tu primer sello" />
         )}
         <h1 className={`${headingFont} mt-4.5 text-[32px] leading-[1.1] font-extrabold tracking-[-0.5px]`}>
-          {state.returning ? "Ya tenés tarjeta" : state.firstName ? `¡Listo, ${state.firstName}!` : "¡Listo!"}
+          {resent ? "Acá está tu tarjeta" : state.returning ? "Ya tenés tarjeta" : state.firstName ? `¡Listo, ${state.firstName}!` : "¡Listo!"}
         </h1>
         <p className="mt-2.5 text-[17px] leading-[1.45] text-(--muted)">
           {state.returning
-            ? state.iphone ? `Encontramos tu tarjeta de ${shop.name}.` : `Encontramos tu tarjeta de ${shop.name}. Volvé a agregarla y seguí sumando sellos.`
+            ? resent ? `Es tu tarjeta de ${shop.name}.${state.iphone ? "" : " Guardala y seguí sumando sellos."}`
+              : state.iphone ? `Encontramos tu tarjeta de ${shop.name}.` : `Encontramos tu tarjeta de ${shop.name}. Volvé a agregarla y seguí sumando sellos.`
             : state.stamps > 0
               ? <>Tu tarjeta ya tiene <strong className="text-(--ink)">{state.stamps === 1 ? "1 sello de regalo" : `${state.stamps} sellos`}</strong>.{!state.iphone && " Guardala en Google Wallet para tenerla siempre a mano."}</>
               : state.iphone ? "Ya te sumamos." : "Guardala en Google Wallet para tenerla siempre a mano."}
@@ -291,19 +297,22 @@ function Mismatch({ attemptsLeft, onRetry }: { attemptsLeft: number; onRetry: ()
     <main className="flex flex-col items-center px-6 pt-10 text-center">
       <IconCircle><PhoneQuestionIcon /></IconCircle>
       <h1 className={`${headingFont} mt-5 text-[30px] leading-[1.12] font-extrabold tracking-[-0.5px]`}>Ese WhatsApp ya está registrado</h1>
-      <p className="mt-3 text-[17px] leading-[1.45] text-(--muted)">Pedile al local que te reenvíe la tarjeta.</p>
       {attemptsLeft > 0 ? (
         <>
-          <Panel className="mt-6.5 w-full text-left">
-            <h2 className={`${headingFont} text-[17px] font-bold`}>¿Te equivocaste en algún dato?</h2>
-            <p className="mt-1.5 text-[15px] leading-normal text-(--muted)">Revisá tu WhatsApp y tu fecha de nacimiento y probá de nuevo.</p>
-          </Panel>
-          <button type="button" onClick={onRetry} className={`mt-4.5 ${secondaryButton}`}>Volver a intentar</button>
-          <p className="mt-3 text-sm text-(--muted)">{attemptsLeft === 1 ? "Te queda 1 intento." : `Te quedan ${attemptsLeft} intentos.`}</p>
+          <p className="mt-3 text-[17px] leading-[1.45]">Para recuperar tu tarjeta, poné la misma fecha de nacimiento que usaste al anotarte.</p>
+          <button type="button" onClick={onRetry} className={`mt-5 ${primaryButton}`}>Volver a intentar</button>
+          <p className="mt-3 text-[15px] text-(--muted)">{attemptsLeft === 1 ? "Te queda 1 intento." : `Te quedan ${attemptsLeft} intentos.`}</p>
         </>
       ) : (
-        <p className="mt-3 text-sm text-(--muted)">Por seguridad, vas a poder probar de nuevo en 15 minutos.</p>
+        <p className="mt-3 text-[17px] leading-[1.45]">La fecha de nacimiento no coincide. Por seguridad, vas a poder probar de nuevo en 15 minutos.</p>
       )}
+      <Panel className="mt-5 w-full text-left">
+        <h2 className={`${headingFont} text-[19px] font-bold`}>{attemptsLeft > 0 ? "¿Preferís hacerlo después?" : "Cómo recuperarla"}</h2>
+        <p className="mt-1.5 text-[15px] leading-normal text-(--muted)">
+          Volvé a escanear el QR del mostrador con tu WhatsApp y tu fecha de nacimiento. Te va a aparecer “Ya tenés tarjeta” y la guardás de nuevo, con tus sellos.
+        </p>
+      </Panel>
+      <ForgotDate />
     </main>
   );
 }
@@ -313,12 +322,20 @@ function Blocked() {
     <main className="flex flex-col items-center px-6 pt-14 text-center">
       <IconCircle><ClockIcon /></IconCircle>
       <h1 className={`${headingFont} mt-5 text-[32px] leading-[1.1] font-extrabold tracking-[-0.5px]`}>Demasiados intentos</h1>
-      <p className="mt-3 text-[17px] leading-[1.45] text-(--muted)">Por seguridad, esperá 15 minutos y probá de nuevo.</p>
+      <p className="mt-3 text-[17px] leading-[1.45]">
+        Por seguridad, esperá 15 minutos. Después volvé a escanear el QR del mostrador con tu WhatsApp y tu fecha de nacimiento.
+      </p>
       <Panel className="mt-6.5 w-full text-left">
-        <p className="text-[15px] leading-normal"><strong>¿Estás en el local?</strong> Pedí ayuda en caja: te buscan por tu nombre y te reenvían la tarjeta.</p>
+        <h2 className={`${headingFont} text-[19px] font-bold`}>Tus sellos están guardados</h2>
+        <p className="mt-1.5 text-[15px] leading-normal text-(--muted)">Mientras tanto, en caja te buscan por tu nombre y te suman los sellos igual.</p>
       </Panel>
+      <ForgotDate />
     </main>
   );
+}
+
+function ForgotDate() {
+  return <p className="mt-4 text-[15px] leading-normal text-(--muted)">¿No te acordás qué fecha pusiste? Hablá con el dueño del local.</p>;
 }
 
 function ErrorScreen({ onRetry }: { onRetry: () => void }) {
