@@ -3,9 +3,9 @@ import { Suspense } from "react";
 import { heading } from "@/components/brand";
 import { dayKey, dayTitle, hourText, momentText } from "@/lib/dates";
 import { getPanel, isId, loadEvents, loadHome, type PanelEvent, type PanelHome } from "@/lib/panel/data";
-import { eventStaff, eventText } from "@/lib/panel/texts";
+import { eventStaff, eventText, REASONS } from "@/lib/panel/texts";
 import type { SymbolName } from "@/lib/wallet/symbols";
-import { buttonClass, card, Empty, EventList, EventRow, EventStamp, isManual, Loading, ManualTag, small, Title } from "../ui";
+import { buttonClass, card, Empty, EventList, EventRow, EventStamp, EventTag, isManual, Loading, small, Title } from "../ui";
 
 // Everything that happened, with a filter to review the manual stamps.
 // The filter lives in the address: /panel/historial?ver=manuales&quien=...
@@ -22,6 +22,7 @@ const PAGE = 50;
 const VIEWS = [
   { id: "todo", name: "Todo", kind: "all" },
   { id: "manuales", name: "Manuales", kind: "manual" },
+  { id: "ajustes", name: "Ajustes", kind: "adjust" },
   { id: "premios", name: "Premios", kind: "reward" },
 ] as const;
 
@@ -30,16 +31,17 @@ async function History({ searchParams }: Pick<PageProps<"/panel/historial">, "se
   const { shop } = await getPanel();
   const view = VIEWS.find((v) => v.id === params.ver) ?? VIEWS[0];
   const manual = view.kind === "manual";
+  const adjust = view.kind === "adjust";
   const staffId = manual && isId(params.quien) ? params.quien : undefined;
   const more = Math.min(Math.max(Number(params.mas) || 0, 0), 19); // times "Ver anteriores" was tapped
 
   const limit = PAGE * (Math.floor(more) + 1);
   const [found, home] = await Promise.all([
     loadEvents({ kind: view.kind, staffId, limit: limit + 1 }), // one extra: is there more?
-    manual ? loadHome() : null,
+    manual || adjust ? loadHome() : null,
   ]);
   let events = found.slice(0, limit);
-  // Manual ones start with this week, like the number on the home.
+  // Manual ones and adjustments start with this week, like the number on the home.
   if (home && more === 0) events = events.filter((e) => new Date(e.at) >= new Date(home.weekStart));
   const hasMore = found.length > events.length && more < 19;
 
@@ -52,16 +54,23 @@ async function History({ searchParams }: Pick<PageProps<"/panel/historial">, "se
   return (
     <>
       <div className="flex flex-col gap-4.5 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:gap-3.5">
-        <div role="group" aria-label="Qué ver" className="flex gap-2">
+        <div role="group" aria-label="Qué ver" className="flex gap-[clamp(4px,1.5vw,8px)]">
           {VIEWS.map((v) => (
             <Chip key={v.id} on={v === view} href={address({ ver: v.id === "todo" ? undefined : v.id })} className="h-12 max-lg:flex-auto">{v.name}</Chip>
           ))}
         </div>
-        {home && <ManualFilter home={home} staffId={staffId} address={address} />}
+        {home && manual && <ManualFilter home={home} staffId={staffId} address={address} />}
+        {home && adjust && (
+          <section className={`${card} px-4.5 pt-4 pb-4.5 lg:w-full lg:bg-transparent lg:p-0`}>
+            <strong className={`${heading} block text-[21px] leading-tight`}>{home.adjusted === 1 ? "1 ajuste esta semana" : `${home.adjusted} ajustes esta semana`}</strong>
+            <span className={`mt-1 block text-gris-tinta ${small}`}>Los hiciste vos desde la ficha del cliente. No cuentan en los sellos de la semana.</span>
+          </section>
+        )}
       </div>
 
       {events.length === 0 && (
         manual ? <Empty title="Ningún sello manual esta semana">Todos los sellos se sumaron escaneando la tarjeta.</Empty>
+          : adjust ? <Empty title="Ningún ajuste esta semana">Para corregir los sellos de un cliente, entrá a su ficha y tocá “Ajustar sellos”.</Empty>
           : view.kind === "reward" ? <Empty title="Todavía no se canjeó ningún premio" />
           : <Empty title="Todavía no hay movimientos">Cuando sumen el primer sello, lo vas a ver acá.</Empty>
       )}
@@ -73,7 +82,7 @@ async function History({ searchParams }: Pick<PageProps<"/panel/historial">, "se
       )}
       {hasMore && (
         <Link href={address({ ver: view.id === "todo" ? undefined : view.id, quien: staffId, mas: more + 1 })} scroll={false} className={buttonClass("line")}>
-          {manual ? "Ver semanas anteriores" : "Ver días anteriores"}
+          {home ? "Ver semanas anteriores" : "Ver días anteriores"}
         </Link>
       )}
     </>
@@ -83,7 +92,7 @@ async function History({ searchParams }: Pick<PageProps<"/panel/historial">, "se
 function Chip({ on, href, className, children }: { on: boolean; href: string; className: string; children: React.ReactNode }) {
   return (
     <Link href={href} scroll={false} replace aria-current={on ? "true" : undefined}
-      className={`flex items-center justify-center rounded-[14px] border-2 border-tinta px-3.5 text-base font-bold whitespace-nowrap lg:text-[17px] ${
+      className={`flex items-center justify-center rounded-[14px] border-2 border-tinta px-[clamp(4px,1.6vw,14px)] text-[clamp(14px,4.2vw,16px)] font-bold whitespace-nowrap lg:text-[17px] ${
         on ? "bg-tinta text-crema" : ""} ${className}`}>
       {children}
     </Link>
@@ -148,9 +157,9 @@ function Table({ events, symbol }: { events: PanelEvent[]; symbol: SymbolName })
                   ? <Link href={`/panel/clientes/${e.customerId}`} className="underline underline-offset-3">{e.customer}</Link>
                   : <span className="text-gris-tinta">{e.customer}</span>}
               </th>
-              <td className={cell}><span className="flex items-center gap-2.5"><EventStamp event={e} symbol={symbol} className="size-7.5" />{eventText(e)}</span></td>
+              <td className={cell}><span className="flex items-center gap-2.5"><EventStamp event={e} symbol={symbol} className="size-7.5" /><span>{eventText(e)}{e.reason && <span className="block text-gris-tinta">{REASONS[e.reason]}</span>}</span></span></td>
               <td className={cell}>{eventStaff(e)}</td>
-              <td className={cell}>{isManual(e) ? <ManualTag /> : e.source === "qr" ? "QR" : e.source === "manual" ? "Manual" : ""}</td>
+              <td className={cell}>{e.type === "adjust" || isManual(e) ? <EventTag event={e} /> : e.source === "qr" ? "QR" : e.source === "manual" ? "Manual" : ""}</td>
             </tr>
           ))}
         </tbody>

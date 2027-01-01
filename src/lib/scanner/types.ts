@@ -1,5 +1,11 @@
 // What the scanner (phone) and our server say to each other.
-// The rules behind it are in supabase/migrations/20261229000001_scanner.sql.
+// The rules behind it are in supabase/migrations/20261229000001_scanner.sql,
+// and the birthday gift in 20270101000001_mi_local.sql.
+
+// gift null = a surprise. Days like "2027-01-05".
+export type BirthdayGift = { gift: string | null; on: string; until: string; today: boolean };
+
+export type Reward = "middle" | "main" | "birthday";
 
 // A customer's card, as the staff sees it. No full phone, no card id.
 export type ScannerCard = {
@@ -16,6 +22,7 @@ export type ScannerCard = {
   pending: "middle" | "main" | null;         // reward ready to redeem
   blockedToday: "stamp" | "redeem" | null;   // why no more stamps today
   lastVisit: { at: string; staff: string } | null;
+  birthday: BirthdayGift | null;             // a birthday gift to give now
 };
 
 // The last thing the employee did (can be undone for 5 minutes).
@@ -44,7 +51,7 @@ export type ScannerRequest =
   | { op: "sign_out" }
   | { op: "location"; locationId: string }
   | ({ op: "stamp"; requestId: string } & CardRef)
-  | ({ op: "redeem"; reward: "middle" | "main"; requestId: string } & CardRef)
+  | ({ op: "redeem"; reward: Reward; requestId: string } & CardRef)
   | { op: "undo"; eventId: string }
   | { op: "search"; query: string };
 

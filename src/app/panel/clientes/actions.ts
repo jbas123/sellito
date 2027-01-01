@@ -1,12 +1,11 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { after } from "next/server";
+import { codeProblem, done, FAILED, type FormState } from "@/lib/panel/actions";
 import { getPanel, isId, loadCustomer, loadCustomers } from "@/lib/panel/data";
-import { customerRow } from "@/lib/panel/texts";
+import { customerRow, REASONS } from "@/lib/panel/texts";
 import { EMAIL, normalizePhone, parseBirthDate } from "@/lib/signup/form";
-import { retireGoogleCard } from "@/lib/wallet/google/update-card";
+import { retireGoogleCard, updateGoogleCard } from "@/lib/wallet/google/update-card";
 import type { CustomerRows } from "./customer-list";
 
 // What the owner does with a customer. Each database function checks by
@@ -18,13 +17,7 @@ export async function searchCustomers(query: string, limit: number): Promise<Cus
   return { total, rows: people.map((c) => customerRow(shop.program, c)) };
 }
 
-const FAILED = "No pudimos hacerlo. Fijate si hay internet y probá de nuevo.";
 const GONE = "Este cliente ya no está en tu lista.";
-
-function done(path: string): never {
-  revalidatePath("/panel", "layout");
-  redirect(path);
-}
 
 export type EditValues = Record<"name" | "phone" | "day" | "month" | "year" | "email", string>;
 export type EditState = { values?: EditValues; errors?: Partial<Record<"name" | "phone" | "birth" | "email" | "form", string>> };
@@ -99,4 +92,45 @@ export async function forgetCustomer(id: string): Promise<ActionState> {
   // Their wallet card stops working. After answering, so the owner doesn't wait.
   after(() => Promise.all((data as string[]).map(retireGoogleCard)));
   done("/panel/clientes?aviso=borrado");
+}
+
+// Adds or removes stamps: from how many the owner saw, to how many it
+// should have. Asks for the owner's code.
+export async function adjustStamps(id: string, _prev: FormState, form: FormData): Promise<FormState> {
+  const [from, to] = [Number(form.get("from")), Number(form.get("to"))];
+  const reason = String(form.get("reason") ?? "");
+  const { db, shop } = await getPanel();
+  const inRange = (n: number) => Number.isInteger(n) && n >= 0 && n <= shop.program.stamps_required;
+  if (!isId(id) || !inRange(from) || !inRange(to) || from === to) return { errors: { form: FAILED } };
+
+  const { data, error } = await db.rpc("panel_adjust_stamps", {
+    p_customer_id: id, p_from: from, p_to: to, p_reason: reason in REASONS ? reason : null, p_code: String(form.get("code") ?? ""),
+  });
+  if (error) {
+    console.error("Panel: no se pudieron ajustar los sellos:", error.message);
+    return { errors: { form: FAILED } };
+  }
+  const problem = codeProblem(data);
+  if (problem) return { errors: { code: problem } };
+  if (data.status === "not_found") return { errors: { form: GONE } };
+  // Someone added a stamp meanwhile: back to the customer, to look again.
+  if (data.status === "changed") done(`/panel/clientes/${id}?aviso=cambio`);
+  after(() => updateGoogleCard(data.cardId, to > from ? "adjusted" : "undone"));
+  done(`/panel/clientes/${id}?aviso=ajuste`);
+}
+
+// Undoes a redeem after the scanner's 5 minutes. Asks for the owner's code.
+export async function undoRedeem(id: string, eventId: string, _prev: FormState, form: FormData): Promise<FormState> {
+  if (!isId(id) || !isId(eventId)) return { errors: { form: FAILED } };
+  const { db } = await getPanel();
+  const { data, error } = await db.rpc("panel_undo_redeem", { p_event_id: eventId, p_code: String(form.get("code") ?? "") });
+  if (error) {
+    console.error("Panel: no se pudo deshacer un canje:", error.message);
+    return { errors: { form: FAILED } };
+  }
+  const problem = codeProblem(data);
+  if (problem) return { errors: { code: problem } };
+  if (data.status !== "ok") done(`/panel/clientes/${id}?aviso=tarde`);
+  after(() => updateGoogleCard(data.cardId, "undone"));
+  done(`/panel/clientes/${id}?aviso=canje`);
 }

@@ -10,6 +10,15 @@ const MESSAGES: Record<string, string> = {
   guardado: "Listo, guardamos los cambios.",
   promos: "Promos apagadas.",
   borrado: "Listo, borramos sus datos.",
+  ajuste: "Listo, ajustamos sus sellos.",
+  cambio: "Sus sellos cambiaron recién. Miralos y probá de nuevo.",
+  canje: "Listo, deshicimos el canje.",
+  tarde: "Ese canje ya no se puede deshacer.",
+  codigo: "Listo, guardamos tu código.",
+  empleado: "Listo, ya puede usar el escáner.",
+  pin: "Listo, guardamos el PIN.",
+  apagado: "Listo, ya no puede usar el escáner.",
+  desconectado: "Listo, desconectamos el celular.",
 };
 
 export function Notice() {

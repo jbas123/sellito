@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { ScannerContext } from "./types";
 
@@ -36,10 +37,27 @@ export async function connectDevice(shopId: string, locationId: string | null) {
   });
 }
 
+// "iPhone", "Android"...: only to recognize each phone in the panel.
+function deviceName(userAgent: string): string | null {
+  const known = [[/iPhone/, "iPhone"], [/iPad/, "iPad"], [/Android/, "Android"], [/Windows|Macintosh|Linux|CrOS/, "Computadora"]] as const;
+  return known.find(([pattern]) => pattern.test(userAgent))?.[1] ?? null;
+}
+
+// Notes that the phone was used now, for the panel ("Se usó hoy, 11:42").
+// After answering, so nobody waits; if it fails, the scanner goes on.
+export async function markDeviceUsed(hash: string) {
+  const name = deviceName((await headers()).get("user-agent") ?? "");
+  after(async () => {
+    const { error } = await createAdminClient().rpc("scanner_seen", { p_token_hash: hash, p_device_name: name });
+    if (error) console.error("Escáner: no pudimos anotar el uso del celular:", error.message);
+  });
+}
+
 // What the scanner needs to start, or null if this phone isn't connected.
 export async function loadScanner(): Promise<ScannerContext | null> {
   const hash = await deviceTokenHash();
   if (!hash) return null;
+  await markDeviceUsed(hash);
   const { data, error } = await createAdminClient().rpc("scanner_context", { p_token_hash: hash });
   if (error) throw new Error(`No pudimos abrir el escáner: ${error.message}`);
   return data as ScannerContext | null;

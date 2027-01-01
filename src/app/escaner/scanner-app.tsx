@@ -1,11 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { CardRef, LastEvent, ScannerCard, ScannerContext, ScannerRequest, ScannerResponse } from "@/lib/scanner/types";
+import type { CardRef, LastEvent, Reward, ScannerCard, ScannerContext, ScannerRequest, ScannerResponse } from "@/lib/scanner/types";
 import { isSymbolName } from "@/lib/wallet/symbols";
 import { Camera } from "./camera";
 import {
-  AlreadyView, BlockedCameraView, CustomerView, InvalidSheet, ProblemView, RedeemedView, RewardView,
+  AlreadyView, BirthdayView, BlockedCameraView, CustomerView, InvalidSheet, ProblemView, RedeemedView, RewardView,
   StampedView, UndoneView,
 } from "./results";
 import { SearchView } from "./search";
@@ -23,7 +23,8 @@ type View =
   | { is: "customer"; card: ScannerCard }
   | { is: "stamped"; card: ScannerCard; eventId: string; expired: boolean }
   | { is: "reward"; card: ScannerCard; stamped: boolean; found: CardRef }
-  | { is: "redeemed"; card: ScannerCard; reward: "middle" | "main"; eventId: string; found: CardRef }
+  | { is: "birthday"; card: ScannerCard; stamped: boolean; found: CardRef }
+  | { is: "redeemed"; card: ScannerCard; reward: Reward; eventId: string; found: CardRef }
   | { is: "undone"; card: ScannerCard; undone: "stamp" | "redeem" }
   | { is: "already"; card: ScannerCard }
   | { is: "too_late" }
@@ -134,6 +135,8 @@ export function ScannerApp({ initial }: { initial: ScannerContext }) {
           setStripNote(null);
           setLast({ eventId: r.eventId!, type: "stamp", at: new Date().toISOString(), name: r.card.name, stamp: r.card.stamps });
         }
+        // The birthday gift goes first; a reward that is ready, after it.
+        if (r.card.birthday) return setView({ is: "birthday", card: r.card, stamped, found: refOf(request) });
         if (r.card.pending) return setView({ is: "reward", card: r.card, stamped, found: refOf(request) });
         if (stamped) return setView({ is: "stamped", card: r.card, eventId: r.eventId!, expired: r.expired });
         return setView({ is: "already", card: r.card });
@@ -181,11 +184,14 @@ export function ScannerApp({ initial }: { initial: ScannerContext }) {
     setStripNote(`${r.undone === "stamp" ? "Sello" : "Canje"} deshecho. ${r.card.name}: ${r.card.stamps} de ${r.card.required}.`);
   }
 
-  const redeem = (reward: "middle" | "main", found: CardRef) =>
+  const redeem = (reward: Reward, found: CardRef) =>
     send({ op: "redeem", reward, requestId: newId(), ...found });
 
   function pickCustomer(card: ScannerCard) {
     const full = card.stamps >= card.required;
+    if (card.birthday && (full || card.blockedToday)) {
+      return setView({ is: "birthday", card, stamped: false, found: { customerId: card.customerId } });
+    }
     if (card.pending && (full || card.blockedToday)) {
       return setView({ is: "reward", card, stamped: false, found: { customerId: card.customerId } });
     }
@@ -240,6 +246,11 @@ export function ScannerApp({ initial }: { initial: ScannerContext }) {
       {view.is === "reward" && (
         <RewardView {...common} card={view.card} stamped={view.stamped} busy={busy}
           onRedeem={() => view.card.pending && redeem(view.card.pending, view.found)} />
+      )}
+      {view.is === "birthday" && (
+        <BirthdayView {...common} card={view.card} stamped={view.stamped} busy={busy}
+          onBack={() => (view.card.pending ? setView({ ...view, is: "reward" }) : toCamera())}
+          onRedeem={() => redeem("birthday", view.found)} />
       )}
       {view.is === "redeemed" && (
         <RedeemedView {...common} card={view.card} reward={view.reward} busy={busy}

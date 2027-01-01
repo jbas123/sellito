@@ -6,7 +6,7 @@ import { publicAddress } from "@/lib/public-address";
 import { formatPhoneAr } from "@/lib/signup/form";
 import { buttonClass, small } from "../../../ui";
 import { WindowPage } from "../window-page";
-import { Window } from "../windows";
+import { Window } from "../../../windows";
 import { CopyLink } from "./copy-link";
 
 // Sends the customer a personal link to their card, through the owner's

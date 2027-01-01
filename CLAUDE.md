@@ -21,7 +21,7 @@ A multi-tenant SaaS for small shops in Argentina (coffee shops and hair salons f
 - Apple Wallet: passkit-generator + Apple's pass web service endpoints + APNs. (Apple developer account pending; build Google first.)
 
 ## Data model (initial)
-shops, locations, staff, programs, form_fields, customers, cards, stamp_events, wallet_devices, campaigns, signup_attempts, staff_pins, scanner_devices.
+shops, locations, staff, programs, form_fields, customers, cards, stamp_events, wallet_devices, campaigns, signup_attempts, staff_pins, scanner_devices, owner_codes.
 - Every row that belongs to a shop has shop_id.
 - Row Level Security on EVERY table: a shop's staff can only read/write their own shop's data. Never skip this.
 - stamp_events logs who (staff), where (location), what (stamp/redeem/undo) and when.
@@ -83,12 +83,16 @@ Design: https://claude.ai/artifact/SgsGFngRBJdj6qLf3QoVXR
 - To be really anonymous, nothing left may lead to the person: the card also gets a new random id (the old one is in the QR on their phone) and its wallet_devices rows are deleted.
 - The same WhatsApp can sign up again later, as a new customer from zero.
 
-## Panel, part 6b (design first: build nothing until the owner approves it)
-Employees and PINs, connected phones, the 2 birthday modes, and "Ajustar sellos":
-- "Ajustar sellos", from the customer's page, only the owner: add or remove stamps (e.g. an employee's mistake after the 5 minutes, a customer's claim, or the stamps of a paper card when a shop starts with Sellito).
-- It's confirmed with the owner's own 4-digit code, in case the panel is left open on the counter. The owner chooses it and can change it.
+## Panel, part 6b (decided)
+Design: https://claude.ai/artifact/AZKuhg9JqBtztVLahsRmz2
+- "Mi local" in the menu: employees and PINs, connected phones, birthday gift, and the owner's code.
+- The owner's code (4 digits) is asked to adjust stamps, undo a redeem, add an employee, change a PIN and turn an employee on again, in case the panel is left open on the counter. Choosing or changing it asks for the account password. 5 wrong codes = wait 5 minutes.
+- "Ajustar sellos", from the customer's page, only the owner: add or remove stamps (e.g. an employee's mistake after the 5 minutes, a customer's claim, or the stamps of a paper card when a shop starts with Sellito). Never below 0 or above the card's total.
 - In the history it has its own label, "Ajuste" (not "Manual"), with an optional one-tap reason: "Error de un empleado", "Tarjeta de papel", "Reclamo del cliente" or "Otro".
-- It doesn't count in the week's numbers, never goes below 0 or above the card's total, and the wallet card is updated like with the scanner.
+- An adjustment doesn't count in the week's numbers and doesn't use up the day's stamp: the scanner can still add the normal stamp that day. Adding stamps moves the expiry date like a visit and sends a message; removing does neither. A middle reward already redeemed is not given again.
+- Undo a redeem after the 5 minutes: only the owner, with the code, only the card's last redeem and up to 7 days later. Main reward: only if the card had no stamps or adjustments since. It stops counting in the week's rewards.
+- Employees are turned off, never deleted, so their history stays. Two can't have the same name.
+- Staff can only be changed through the panel_* database functions, like customers.
 
 ## Promos opt-out (required in step 8)
 - Every promo message must say how to stop receiving them (Ley 25.326 art. 27, Disposición DNPDP 4/2009). E.g. a last line: "Si no querés recibir más promos, respondé BAJA", and Sellito turns them off by itself.
@@ -99,11 +103,14 @@ Employees and PINs, connected phones, the 2 birthday modes, and "Ajustar sellos"
 - Promos: is the opt-out line enough, and does each message also need the legal text that Disposición 4/2009 mentions?
 - Deleting a customer: is it enough to erase their data and keep the stamps and redeems as "Cliente borrado", or must the history go too? Review the new privacy page text that explains it.
 
-## Birthday reward: 2 modes (decided, build in the panel step, not before)
-The shop picks one in its settings:
-- (a) A fixed product: "En tu cumple te regalamos: <producto>." (what exists today: programs.birthday_reward_name).
-- (b) A surprise: "En tu cumple te llevás una sorpresa."
-In both modes the staff only marks "regalo de cumpleaños canjeado" when redeeming (no product to choose). The texts of the signup page, the privacy page and the wallet card (back) follow the chosen mode.
+## Birthday gift (decided, built in 6b)
+The shop picks one in "Mi local":
+- A product: "En tu cumple te regalamos: <producto>." (programs.birthday_reward_name).
+- A surprise: "En tu cumple te llevás una sorpresa." (programs.birthday_surprise).
+- No gift: it isn't mentioned anywhere.
+The texts of the signup page and the wallet card (back) follow the chosen mode (birthdayText in src/lib/rewards.ts).
+- It lasts 7 days from the birthday, once a year. Who signs up during those 7 days gets it the next year.
+- The scanner tells the employee, who only marks "Regalo canjeado". It doesn't depend on the stamps or change them, and counts in the week's rewards as "Regalo de cumpleaños".
 
 ## Brand (decided)
 - Logo: a scalloped stamp (24-point zigzag edge) with an "S" drawn as one thick line that ends exactly at the stamp's edge. Reference board: https://claude.ai/artifact/3j5GFwmCna3b6mJevkqWh3

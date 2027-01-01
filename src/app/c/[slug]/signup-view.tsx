@@ -19,7 +19,7 @@ export type SignupShopView = {
   middleAt: number | null;
   middleName: string | null;
   welcomeStamp: boolean;
-  birthdayReward: string | null;
+  birthdayGift: string | null; // "En tu cumple te regalamos: ..."
   fields: FormField[];
 };
 
@@ -152,7 +152,7 @@ function Field({ field, shop, values, errors }: {
           ))}
         </div>
         <Help id="birth-help" error={errors.birth_date}>
-          {shop.birthdayReward ? `En tu cumple te regalamos: ${shop.birthdayReward}.` : "La usamos para recuperar tu tarjeta."}
+          {shop.birthdayGift ?? "La usamos para recuperar tu tarjeta."}
         </Help>
       </fieldset>
     );

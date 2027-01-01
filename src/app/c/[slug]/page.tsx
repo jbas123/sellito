@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { birthdayText } from "@/lib/rewards";
 import { loadSignupShop } from "@/lib/signup/shop";
 import { pageShades } from "@/lib/wallet/colors";
 import { isSymbolName } from "@/lib/wallet/symbols";
@@ -37,7 +38,7 @@ async function Signup({ params }: { params: Promise<{ slug: string }> }) {
           middleAt: p.middle_reward_at,
           middleName: p.middle_reward_name,
           welcomeStamp: p.welcome_stamp,
-          birthdayReward: p.birthday_reward_name,
+          birthdayGift: birthdayText(p),
           fields: shop.fields,
         }}
       />

@@ -2,7 +2,7 @@ import { firstName } from "@/lib/panel/texts";
 import { ButtonLink, card, Subtitle } from "../../../ui";
 import { turnOffPromos } from "../../actions";
 import { WindowPage } from "../window-page";
-import { ActionButton, Window } from "../windows";
+import { ActionButton, Window } from "../../../windows";
 
 // Promos can only be turned off here. Turning them on is the customer's
 // decision: they do it on the signup page.

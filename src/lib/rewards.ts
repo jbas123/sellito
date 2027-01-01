@@ -6,6 +6,22 @@
 // and the settings form in the panel must use this constant as maxLength.
 export const REWARD_NAME_MAX_LENGTH = 20;
 
+// Max length of the birthday product. The database enforces the same
+// limit (panel_set_birthday).
+export const BIRTHDAY_NAME_MAX_LENGTH = 30;
+
+type BirthdayGift = { birthday_reward_name: string | null; birthday_surprise: boolean };
+
+// The birthday gift as the customer reads it, on the signup page and on
+// the back of the card. Null = no gift: it isn't mentioned anywhere.
+export function birthdayText(p: BirthdayGift): string | null {
+  if (p.birthday_surprise) return "En tu cumple te llevás una sorpresa.";
+  if (!p.birthday_reward_name) return null;
+  // "Una medialuna" → "una medialuna", but "IPA de la casa" stays.
+  const product = p.birthday_reward_name.replace(/^\p{Lu}(?!\p{Lu})/u, (c) => c.toLowerCase()).replace(/\.+$/, "");
+  return `En tu cumple te regalamos: ${product}.`;
+}
+
 // "Te falta 1" / "Te faltan 2"
 export function missingText(missing: number): string {
   return missing === 1 ? "Te falta 1" : `Te faltan ${missing}`;

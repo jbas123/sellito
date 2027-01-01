@@ -7,7 +7,8 @@ import type { SymbolName } from "@/lib/wallet/symbols";
 
 // Everything the owner's panel reads. It always uses the owner's own
 // session, so the database (Row Level Security) only gives them their shop.
-// The queries are in supabase/migrations/20261231000001_panel.sql.
+// The queries are in supabase/migrations/20261231000001_panel.sql
+// and 20270101000001_mi_local.sql.
 
 export type PanelShop = {
   id: string;
@@ -21,21 +22,30 @@ export type PanelShop = {
     reward_name: string;
     middle_reward_at: number | null;
     middle_reward_name: string | null;
+    birthday_reward_name: string | null;
+    birthday_surprise: boolean;
   };
 };
 
 export type PanelEvent = {
   id: string;
   at: string;
-  type: "stamp" | "redeem" | "expire";
+  type: "stamp" | "redeem" | "expire" | "adjust";
   source: "qr" | "manual" | null;
   stampsBefore: number | null;
-  reward: string | null;
+  stampsAfter: number | null;  // only in adjustments, like "reason"
+  reason: AdjustReason | null;
+  reward: string | null;       // its name
+  rewardKind: "middle" | "main" | "birthday" | null;
   customerId: string | null; // null = deleted customer
   customer: string;
   staff: string | null;      // null = automatic (welcome stamp, expiry)
   undoneAt: string | null;
+  undoneBy: string | null;   // only when the owner undid it from the panel
+  canUndo: boolean;          // a redeem the owner can still undo
 };
+
+export type AdjustReason = "staff_error" | "paper_card" | "claim" | "other";
 
 export type PanelHome = {
   weekStart: string;
@@ -43,6 +53,7 @@ export type PanelHome = {
   stampsLastWeek: number;    // until this same day and time
   rewards: { name: string; count: number }[];
   manual: { staffId: string; name: string; count: number }[];
+  adjusted: number;          // adjustments of the week
   customers: number;
   newCustomers: number;
   firstDay: boolean;
@@ -77,7 +88,8 @@ export const findPanel = cache(async () => {
     .from("staff")
     .select(
       `created_at, shops!inner(id, name, slug, brand_color, stamp_color, card_symbol,
-         programs(stamps_required, reward_name, middle_reward_at, middle_reward_name))`,
+         programs(stamps_required, reward_name, middle_reward_at, middle_reward_name,
+                  birthday_reward_name, birthday_surprise))`,
     )
     .eq("user_id", auth.claims.sub)
     .eq("role", "owner")
@@ -111,7 +123,7 @@ export async function loadHome(): Promise<PanelHome> {
 }
 
 export async function loadEvents(options: {
-  kind?: "all" | "manual" | "reward"; customerId?: string; staffId?: string; limit: number;
+  kind?: "all" | "manual" | "reward" | "adjust"; customerId?: string; staffId?: string; limit: number;
 }): Promise<PanelEvent[]> {
   const { shop } = await getPanel();
   return ask("panel_events", {
@@ -134,6 +146,21 @@ export const isId = (value: unknown): value is string => typeof value === "strin
 // Null = it doesn't exist, was deleted, or belongs to another shop.
 export const loadCustomer = cache(async (id: string): Promise<PanelCustomer | null> =>
   isId(id) ? ask("panel_customer", { p_customer_id: id }) : null);
+
+export type PanelStaff = {
+  id: string; name: string; active: boolean; hasPin: boolean; shiftSince: string | null;
+  stamps: number; manual: number; rewards: number; // this week
+};
+export type PanelPhone = {
+  id: string; name: string | null; location: string | null; usedBy: string | null;
+  lastUsedAt: string | null; connectedAt: string;
+};
+
+// "Mi local": employees, phones, and if the owner already has a code.
+export const loadLocal = cache(async (): Promise<{ hasCode: boolean; staff: PanelStaff[]; phones: PanelPhone[] }> => {
+  const { shop } = await getPanel();
+  return ask("panel_local", { p_shop_id: shop.id });
+});
 
 // What the shop asks in its form besides the usual, with its titles.
 export async function loadExtraLabels(): Promise<Map<string, string>> {

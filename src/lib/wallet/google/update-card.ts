@@ -5,14 +5,17 @@ import { loadWalletShop, type WalletShop } from "@/lib/wallet/shop-data";
 import { googleWalletClient, WALLET_API } from "./auth";
 import { buildLoyaltyObject, loyaltyObjectId, type WalletCard } from "./loyalty-object";
 
-// After a stamp, a reward or an undo: updates the customer's card in
+// After a stamp, a reward, an undo or an owner's adjustment: updates the customer's card in
 // Google Wallet and sends the lock-screen message.
 
-export type CardNews = "stamped" | "middle_redeemed" | "main_redeemed" | "undone";
+export type CardNews =
+  | "stamped" | "middle_redeemed" | "main_redeemed" | "birthday_redeemed"
+  | "adjusted"  // the owner added stamps
+  | "undone";   // also when the owner removes stamps: nothing to celebrate
 
 type Message = { header: string; body: string };
 
-// The message for the customer. An undo changes the card silently.
+// The message for the customer. Null = the card changes silently.
 export function newsMessage(program: WalletShop["program"], card: WalletCard, news: CardNews): Message | null {
   const next = nextRewardField(program, card.stamps, card.middleRedeemed);
   const nextAt =
@@ -26,6 +29,13 @@ export function newsMessage(program: WalletShop["program"], card: WalletCard, ne
       return missing <= 0
         ? { header: "¡Llegaste a tu premio!", body: `Ya podés canjear: ${next.label}.` }
         : { header: "¡Sumaste un sello!", body: `${missingText(missing)} para tu ${next.label}.` };
+    case "adjusted": {
+      if (missing <= 0) return { header: "¡Llegaste a tu premio!", body: `Ya podés canjear: ${next.label}.` };
+      const has = card.stamps === 1 ? "1 sello" : `${card.stamps} sellos`;
+      return { header: "¡Sumaste sellos!", body: `Ahora tenés ${has}. ${missingText(missing)} para tu ${next.label}.` };
+    }
+    case "birthday_redeemed":
+      return { header: "¡Feliz cumple!", body: "Disfrutá tu regalo." };
     case "middle_redeemed":
       return { header: "¡Premio canjeado!", body: `Disfrutá tu ${program.middle_reward_name}. Tu tarjeta sigue sumando.` };
     case "main_redeemed":

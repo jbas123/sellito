@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { birthdayText } from "@/lib/rewards";
 import { loadWalletShop } from "@/lib/wallet/shop-data";
 import { pageShades } from "@/lib/wallet/colors";
 import { isSymbolName } from "@/lib/wallet/symbols";
@@ -62,7 +63,7 @@ async function Privacy({ params }: { params: Promise<{ slug: string }> }) {
           <ul className="list-disc pl-5">
             <li>Para tu tarjeta: sumar sellos, avisarte cuánto te falta y canjear premios.</li>
             <li>Para que recuperes tu tarjeta con tu WhatsApp y tu fecha de nacimiento.</li>
-            {p.birthday_reward_name && <li>Para tu regalo de cumpleaños.</li>}
+            {birthdayText(p) && <li>Para tu regalo de cumpleaños.</li>}
             <li>Para mandarte novedades y promos, <strong>solo si lo aceptaste</strong>. Cada mensaje te dice cómo dejar de recibirlos.</li>
           </ul>
           <p className="mt-2">No vendemos tus datos ni los usamos para otra cosa.</p>

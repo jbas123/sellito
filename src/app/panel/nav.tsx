@@ -4,17 +4,18 @@ import Link from "next/link";
 import { useSelectedLayoutSegments } from "next/navigation";
 import type { ReactNode } from "react";
 import { Icon, LogoMark, type IconName } from "@/components/brand";
+import { useWindowOpen } from "./windows";
 
 const SECTIONS: { segment: string | undefined; href: string; name: string; icon: IconName }[] = [
   { segment: undefined, href: "/panel", name: "Inicio", icon: "home" },
   { segment: "clientes", href: "/panel/clientes", name: "Clientes", icon: "people" },
   { segment: "historial", href: "/panel/historial", name: "Historial", icon: "clock" },
+  { segment: "local", href: "/panel/local", name: "Mi local", icon: "shop" },
 ];
 
-// "clientes / <customer> / editar": a window open over the customer.
 function useWhere() {
   const segments = useSelectedLayoutSegments().filter((s) => !s.startsWith("__"));
-  return { section: segments[0] as string | undefined, windowOpen: segments.length > 2 };
+  return { section: segments[0] as string | undefined, windowOpen: useWindowOpen() };
 }
 
 // On a computer: the dark column on the left.

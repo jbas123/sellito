@@ -1,7 +1,8 @@
 import "server-only";
+import { birthdayText } from "@/lib/rewards";
 import { googleMerchantLocations } from "@/lib/wallet/locations";
-import { walletImageUrls, type WalletShop } from "@/lib/wallet/shop-data";
-import { issuerId } from "./auth";
+import { loadWalletShop, walletImageUrls, type WalletShop } from "@/lib/wallet/shop-data";
+import { googleWalletClient, issuerId, WALLET_API } from "./auth";
 
 // The Google Wallet "class": the template shared by all the cards of one
 // shop's program (name, logo, color, rules, locations, layout).
@@ -50,13 +51,8 @@ function detailModules(shop: WalletShop) {
       body: `Vencen a los ${p.stamp_expiry_days} días de tu última visita.`,
     });
   }
-  if (p.birthday_reward_name) {
-    modules.push({
-      id: "cumple",
-      header: "Cumpleaños",
-      body: `En tu cumple te regalamos: ${p.birthday_reward_name}.`,
-    });
-  }
+  const birthday = birthdayText(p);
+  if (birthday) modules.push({ id: "cumple", header: "Cumpleaños", body: birthday });
 
   // One line per location: just the address (the location name is
   // usually just the neighborhood, and the address already says where).
@@ -107,4 +103,29 @@ export function buildLoyaltyClass(shop: WalletShop) {
       },
     },
   };
+}
+
+// Creates the class in Google, or updates it if it's already there. The
+// change shows up by itself on the cards the customers already have.
+export async function sendLoyaltyClass(shop: WalletShop) {
+  const body = buildLoyaltyClass(shop);
+  const client = googleWalletClient();
+  const url = `${WALLET_API}/loyaltyClass`;
+  const existing = await client.request({ url: `${url}/${body.id}`, validateStatus: () => true });
+  const isNew = existing.status === 404;
+  const result = isNew
+    ? await client.request({ url, method: "POST", data: body })
+    : await client.request({ url: `${url}/${body.id}`, method: "PUT", data: body });
+  return { isNew, saved: result.data as { id: string; reviewStatus: string } };
+}
+
+// The same, after the owner changes something in the panel. Never throws:
+// the change is already saved, and a Google problem must not stop it.
+export async function updateGoogleClass(slug: string): Promise<void> {
+  try {
+    const shop = await loadWalletShop(slug);
+    if (shop) await sendLoyaltyClass(shop);
+  } catch (e) {
+    console.error("Google Wallet: no pudimos actualizar los textos de las tarjetas:", (e as Error).message);
+  }
 }

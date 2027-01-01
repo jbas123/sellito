@@ -1,5 +1,5 @@
 import { after } from "next/server";
-import { deviceTokenHash } from "@/lib/scanner/device";
+import { deviceTokenHash, markDeviceUsed } from "@/lib/scanner/device";
 import type { ScannerRequest, ScannerResponse } from "@/lib/scanner/types";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { updateGoogleCard, type CardNews } from "@/lib/wallet/google/update-card";
@@ -18,6 +18,8 @@ export async function POST(request: Request) {
   }
   const hash = await deviceTokenHash();
   if (!hash) return answer({ status: "no_device" });
+
+  await markDeviceUsed(hash);
 
   const r = (await request.json().catch(() => null)) as ScannerRequest | null;
   const call = r && toDatabaseCall(r, hash);
@@ -71,7 +73,7 @@ function toDatabaseCall(r: ScannerRequest, hash: string): DatabaseCall | null {
       if (Boolean(card) === Boolean(customer) || !id(r.requestId)) return null;
       const args = { p_card_id: card, p_customer_id: customer, p_request_id: r.requestId };
       if (r.op === "stamp") return { fn: "scanner_stamp", args };
-      if (r.reward !== "middle" && r.reward !== "main") return null;
+      if (!["middle", "main", "birthday"].includes(r.reward)) return null;
       return { fn: "scanner_redeem", args: { ...args, p_reward: r.reward } };
     }
     case "undo":
@@ -87,7 +89,7 @@ function cardNews(r: ScannerRequest, result: ScannerResponse): CardNews | null {
   if (result.status === "stamped") return "stamped";
   if (result.status === "undone") return "undone";
   if (result.status === "redeemed" && r.op === "redeem") {
-    return r.reward === "main" ? "main_redeemed" : "middle_redeemed";
+    return `${r.reward}_redeemed`;
   }
   return null;
 }

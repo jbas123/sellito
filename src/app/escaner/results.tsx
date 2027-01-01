@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { nextRewardField } from "@/lib/rewards";
-import type { ScannerCard } from "@/lib/scanner/types";
+import type { Reward, ScannerCard } from "@/lib/scanner/types";
 import { SCALLOP, SYMBOLS, type SymbolName } from "@/lib/wallet/symbols";
 import { Actions, BigStamp, Button, heading, Icon, Screen, StampGrid, type IconName } from "./ui";
 
@@ -118,15 +118,52 @@ export function RewardView({ card, stamped, busy, symbol, onRedeem, onBack }: Co
   );
 }
 
-export function RedeemedView({ card, reward, busy, symbol, onUndo, onRedeemNext, onBack }: Common & {
-  card: ScannerCard; reward: "middle" | "main"; busy: boolean; onUndo: () => void; onRedeemNext: () => void;
+const shortDay = (date: string) => date.slice(5).split("-").reverse().join("/"); // "2027-01-05" → "05/01"
+
+// It's their birthday (or it was, in the last 7 days): the shop's gift.
+export function BirthdayView({ card, stamped, busy, symbol, onRedeem, onBack }: Common & {
+  card: ScannerCard; stamped: boolean; busy: boolean; onRedeem: () => void;
 }) {
-  const name = reward === "main" ? card.rewardName : card.middleName;
+  const b = card.birthday;
+  if (!b) return null;
+  const why = stamped ? `Sumó el sello ${card.stamps}`
+    : card.blockedToday === "redeem" ? "Hoy ya canjeó" : card.blockedToday ? "Hoy ya sumó" : "Completó la tarjeta";
+  const when = b.today ? "¡y cumple años!" : `¡y cumplió años el ${shortDay(b.on)}!`;
+  return (
+    <Screen tone="crema">
+      <main className="px-5 pt-[clamp(14px,3.5dvh,40px)] text-center">
+        <p className="text-[22px] leading-tight font-bold break-words">{card.name}</p>
+        <p role="status" className="mt-0.5 text-lg leading-snug">{why}, {when}</p>
+        <div className="relative mx-auto mt-[1.5dvh] size-(--s) [--s:clamp(140px,29dvh,300px)]">
+          <svg viewBox="0 0 48 48" aria-hidden className="absolute inset-0 size-full"><polygon points={SCALLOP} fill="#FF7A2F" /></svg>
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-[3%] px-[11%]">
+            <Icon name="gift" size={44} />
+            <h1 className={`${heading} max-w-full text-[calc(var(--s)*.115)] leading-none font-extrabold break-words`}>{b.gift ?? "Una sorpresa"}</h1>
+          </div>
+        </div>
+        <div className="mt-[1.8dvh]"><Grid card={card} symbol={symbol} /></div>
+        <p className="mt-[1.5dvh] leading-snug text-gris-tinta">
+          {b.gift ? "Es su regalo de cumple." : "Elegí vos qué le das."} No le saca sellos.<br />Lo puede usar hasta el {shortDay(b.until)}.
+        </p>
+      </main>
+      <Actions>
+        <Button kind="line" disabled={busy} onClick={onBack}>Lo deja para otro día</Button>
+        <Button icon="check" disabled={busy} onClick={onRedeem}>{busy ? "Un momento…" : "Regalo canjeado"}</Button>
+      </Actions>
+    </Screen>
+  );
+}
+
+export function RedeemedView({ card, reward, busy, symbol, onUndo, onRedeemNext, onBack }: Common & {
+  card: ScannerCard; reward: Reward; busy: boolean; onUndo: () => void; onRedeemNext: () => void;
+}) {
+  const gift = reward === "birthday";
+  const name = gift ? "¡Feliz cumple!" : `${reward === "main" ? card.rewardName : card.middleName}.`;
   return (
     <Screen tone="mandarina">
-      <Result stamp={<BigStamp press icon="check" />} title="Premio canjeado" name={card.name}
+      <Result stamp={<BigStamp press icon="check" />} title={gift ? "Regalo canjeado" : "Premio canjeado"} name={card.name}
         grid={<Grid card={card} symbol={symbol} onMandarina />}>
-        {name}. {reward === "main"
+        {name} {reward === "main"
           ? <>Empieza una <strong>tarjeta nueva</strong></>
           : <>Sigue con <strong>{card.stamps} de {card.required}</strong></>}
       </Result>
@@ -145,7 +182,7 @@ export function UndoneView({ card, undone, symbol, onBack }: Common & { card: Sc
     <Screen tone="crema">
       <Result stamp={<BigStamp icon="undo" />} title={undone === "stamp" ? "Sello deshecho" : "Canje deshecho"} name={card.name}
         grid={<Grid card={card} symbol={symbol} />}>
-        Volvió a {card.stamps} de {card.required} sellos
+        Quedó en {card.stamps} de {card.required} sellos
       </Result>
       <Actions><Button icon="camera" onClick={onBack}>Escanear otro</Button></Actions>
     </Screen>

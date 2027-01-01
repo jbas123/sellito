@@ -4,7 +4,7 @@ import { Icon } from "@/components/brand";
 import { ButtonLink, card, Subtitle } from "../../../ui";
 import { forgetCustomer } from "../../actions";
 import { WindowPage } from "../window-page";
-import { ActionButton, Window } from "../windows";
+import { ActionButton, Window } from "../../../windows";
 
 // Deleting erases who the customer was; the history stays without a name.
 export default function DeletePage({ params }: PageProps<"/panel/clientes/[id]/borrar">) {

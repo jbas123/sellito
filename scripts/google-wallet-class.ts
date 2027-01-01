@@ -5,8 +5,7 @@
 //
 // Run it again after changing the shop's design, rules or locations.
 
-import { googleWalletClient, WALLET_API } from "@/lib/wallet/google/auth";
-import { buildLoyaltyClass } from "@/lib/wallet/google/loyalty-class";
+import { buildLoyaltyClass, sendLoyaltyClass } from "@/lib/wallet/google/loyalty-class";
 import { loadWalletShop } from "@/lib/wallet/shop-data";
 
 async function main() {
@@ -24,17 +23,8 @@ async function main() {
     return;
   }
 
-  const client = googleWalletClient();
-  const url = `${WALLET_API}/loyaltyClass`;
-  const existing = await client.request({ url: `${url}/${body.id}`, validateStatus: () => true });
-
-  const result =
-    existing.status === 404
-      ? await client.request({ url, method: "POST", data: body })
-      : await client.request({ url: `${url}/${body.id}`, method: "PUT", data: body });
-
-  const saved = result.data as { id: string; reviewStatus: string };
-  console.log(`\n${existing.status === 404 ? "Creada" : "Actualizada"} en Google: ${saved.id} (${saved.reviewStatus})`);
+  const { isNew, saved } = await sendLoyaltyClass(shop);
+  console.log(`\n${isNew ? "Creada" : "Actualizada"} en Google: ${saved.id} (${saved.reviewStatus})`);
 }
 
 main().catch((e) => {

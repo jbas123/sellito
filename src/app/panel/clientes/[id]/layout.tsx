@@ -1,16 +1,17 @@
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
-import { heading, Icon, Stamp } from "@/components/brand";
+import { Icon } from "@/components/brand";
 import { dateText, momentText, visitText } from "@/lib/dates";
 import { getPanel, loadCustomer, loadEvents, loadExtraLabels, type PanelCustomer, type PanelShop } from "@/lib/panel/data";
-import { eventStaff, eventText, nextRewardText } from "@/lib/panel/texts";
+import { eventDetail, eventText, nextRewardText } from "@/lib/panel/texts";
 import { formatPhoneAr } from "@/lib/signup/form";
 import { cardShades } from "@/lib/wallet/colors";
-import { ButtonLink, card, Empty, EventList, EventStamp, isManual, Loading, ManualTag, small, Subtitle, Title } from "../../ui";
-import { BackLink, CustomerPane } from "./windows";
+import { ButtonLink, card, Empty, EventList, EventStamp, EventTag, Loading, small, Subtitle, Title } from "../../ui";
+import { BackLink, CustomerPane } from "../../windows";
+import { CardStamps } from "./card-stamps";
 
 // One customer: card, details, promos and history. The pages inside
-// (reenviar, editar, promos, borrar) open over it: a new screen on the
+// (reenviar, ajustar, editar...) open over it: a new screen on the
 // phone, a window on a computer.
 export default function CustomerLayout({ children, params }: LayoutProps<"/panel/clientes/[id]">) {
   return (
@@ -56,10 +57,16 @@ async function Customer({ params }: { params: Promise<{ id: string }> }) {
             {c.lastVisit ? `Vino ${visitText(c.lastVisit)}` : "Todavía no vino a sumar"} · Tiene la tarjeta desde el {dateText(c.createdAt)}
           </p>
         </div>
-        <ButtonLink href={`${base}/reenviar`} kind="mandarina" icon="send" className="hidden lg:flex lg:h-13 lg:w-auto lg:text-lg">Reenviar tarjeta</ButtonLink>
+        <div className="hidden flex-wrap gap-2.5 lg:flex">
+          <ButtonLink href={`${base}/ajustar`} kind="line" icon="adjust" className="h-13! w-auto!">Ajustar sellos</ButtonLink>
+          <ButtonLink href={`${base}/reenviar`} kind="mandarina" icon="send" className="h-13! w-auto! text-lg!">Reenviar tarjeta</ButtonLink>
+        </div>
       </header>
       <CardPreview shop={shop} customer={c} />
-      <ButtonLink href={`${base}/reenviar`} kind="mandarina" icon="send" className="lg:hidden">Reenviar tarjeta</ButtonLink>
+      <div className="flex flex-col gap-2.5 lg:hidden">
+        <ButtonLink href={`${base}/reenviar`} kind="mandarina" icon="send">Reenviar tarjeta</ButtonLink>
+        <ButtonLink href={`${base}/ajustar`} kind="line" icon="adjust">Ajustar sellos</ButtonLink>
+      </div>
 
       <section className={`${card} px-4.5 pt-2 pb-2.5`}>
         <div className="flex items-center justify-between">
@@ -99,9 +106,12 @@ async function Customer({ params }: { params: Promise<{ id: string }> }) {
                 <EventStamp event={e} symbol={shop.card_symbol} className="size-9" />
                 <span className="min-w-0 flex-1">
                   <strong className="block leading-tight">{eventText(e)}</strong>
-                  <span className={`block text-gris-tinta ${small}`}>{momentText(e.at)} · {eventStaff(e)}</span>
+                  <span className={`block text-gris-tinta ${small}`}>{momentText(e.at)} · {eventDetail(e)}</span>
                 </span>
-                {isManual(e) && <ManualTag />}
+                <span className="flex flex-col items-end">
+                  <EventTag event={e} />
+                  {e.canUndo && <Link href={`${base}/canje/${e.id}`} aria-label={`Deshacer el canje de ${e.reward}`} className="flex min-h-11 items-center text-base font-bold underline underline-offset-3">Deshacer</Link>}
+                </span>
               </div>
             ))}
           </EventList>
@@ -136,21 +146,7 @@ function CardPreview({ shop, customer: c }: { shop: PanelShop; customer: PanelCu
         <strong className="text-lg">{c.stamps} de {p.stamps_required} sellos</strong>
         {c.expiresAt && <span className={small}>Vencen el {dateText(c.expiresAt)}</span>}
       </div>
-      <div role="img" aria-label={`${c.stamps} de ${p.stamps_required} sellos`}
-        className={`mt-3.5 grid justify-center gap-x-[clamp(8px,3vw,12px)] gap-y-2.5 rounded-[18px] py-4 xl:gap-x-6 ${p.stamps_required === 8 ? "grid-cols-[repeat(4,auto)]" : "grid-cols-[repeat(5,auto)]"}`}
-        style={{ background: shades.panel }}>
-        {Array.from({ length: p.stamps_required }, (_, i) => i + 1).map((n) => {
-          const size = "size-[clamp(36px,12.5vw,50px)] lg:size-12 xl:size-14.5";
-          if (n <= c.stamps) return <Stamp key={n} symbol={shop.card_symbol} fill={shop.stamp_color} line={shop.brand_color} className={size} />;
-          const reward = n === p.middle_reward_at || n === p.stamps_required;
-          return (
-            <span key={n} className={`${size} ${heading} flex items-center justify-center rounded-full text-lg font-bold ${reward ? "border-3" : "border-2"}`}
-              style={{ borderColor: reward ? shop.stamp_color : shades.emptyRing }}>
-              {reward ? n : ""}
-            </span>
-          );
-        })}
-      </div>
+      <CardStamps look={shop} stamps={c.stamps} className="mt-3.5" />
       <p className="mx-1 mt-3.5">{next.label}: <strong>{next.value}</strong></p>
     </section>
   );

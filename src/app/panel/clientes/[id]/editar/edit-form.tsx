@@ -1,16 +1,15 @@
 "use client";
 
-import { useActionState, type ReactNode } from "react";
+import { useActionState } from "react";
+import { Field, Help, inputClass as input } from "../../../fields";
 import { buttonClass, ButtonLink, small } from "../../../ui";
 import { updateCustomer, type EditState, type EditValues } from "../../actions";
-import { Problem, Window } from "../windows";
+import { Problem, Window } from "../../../windows";
 
 export function EditForm({ id, name, back, saved }: { id: string; name: string; back: string; saved: EditValues }) {
   const [state, action, pending] = useActionState<EditState, FormData>(updateCustomer.bind(null, id), {});
   const values = state.values ?? saved;
   const errors = state.errors ?? {};
-  const input = (error?: string) =>
-    `h-13.5 w-full min-w-0 rounded-2xl border-2 bg-white px-4 text-lg font-medium ${error ? "border-[#B3261E]" : "border-tinta"}`;
 
   return (
     <Window title="Editar datos" back={back} name={name} buttons={
@@ -46,19 +45,4 @@ export function EditForm({ id, name, back, saved }: { id: string; name: string; 
       </form>
     </Window>
   );
-}
-
-function Field({ id, label, error, children }: { id: string; label: string; error?: string; children: ReactNode }) {
-  return (
-    <div>
-      <label htmlFor={id} className="mb-1.5 block text-base font-bold lg:text-[17px]">{label}</label>
-      {children}
-      <Help error={error} />
-    </div>
-  );
-}
-
-function Help({ error, children }: { error?: string; children?: ReactNode }) {
-  if (error) return <p role="alert" className={`mt-1.5 font-medium text-[#B3261E] ${small}`}>{error}</p>;
-  return children ? <p className={`mt-1.5 text-gris-tinta ${small}`}>{children}</p> : null;
 }

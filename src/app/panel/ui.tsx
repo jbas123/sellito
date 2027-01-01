@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { heading, Icon, Stamp, type IconName } from "@/components/brand";
 import { momentText } from "@/lib/dates";
 import type { PanelEvent } from "@/lib/panel/data";
-import { eventLook, eventStaff, eventText, type EventLook } from "@/lib/panel/texts";
+import { eventDetail, eventLook, eventText, type EventLook } from "@/lib/panel/texts";
 import type { SymbolName } from "@/lib/wallet/symbols";
 
 export const small = "text-[15px] leading-snug lg:text-[17px]";
@@ -48,12 +48,24 @@ export function ManualTag() {
   );
 }
 
+// What the owner corrected: outlined, so it isn't mixed up with "Manual".
+export function AdjustTag() {
+  return (
+    <span className="shrink-0 rounded-full border-2 border-tinta bg-white px-2 pb-0.5 text-sm font-bold lg:text-base">Ajuste</span>
+  );
+}
+
+export function EventTag({ event: e }: { event: PanelEvent }) {
+  return e.type === "adjust" ? <AdjustTag /> : isManual(e) ? <ManualTag /> : null;
+}
+
 const LOOKS: Record<EventLook, { fill: string; line: string; icon?: IconName }> = {
   stamp: { fill: "#FF7A2F", line: "#16131F" }, // with the shop's symbol
   welcome: { fill: "#FFD9BF", line: "#16131F", icon: "plus" },
   redeem: { fill: "#16131F", line: "#FFF4E8", icon: "check" },
   undone: { fill: "#DDD3C8", line: "#16131F", icon: "undo" },
   expire: { fill: "#DDD3C8", line: "#16131F", icon: "clock" },
+  adjust: { fill: "#4A4458", line: "#FFF4E8", icon: "adjust" },
 };
 
 export function EventStamp({ event, symbol, className = "size-9.5" }: { event: PanelEvent; symbol: SymbolName; className?: string }) {
@@ -74,9 +86,9 @@ export function EventRow({ event: e, symbol, when, className = "" }: {
       <span className="min-w-0 flex-1 lg:flex lg:items-center lg:gap-3.5">
         <strong className={`block text-[17px] leading-tight break-words lg:w-[30%] lg:text-lg ${e.customerId ? "" : "text-gris-tinta"}`}>{e.customer}</strong>
         <span className={`mt-0.5 block text-gris-tinta lg:mt-0 lg:flex-1 lg:text-tinta ${small}`}>{eventText(e)}</span>
-        <span className={`block text-gris-tinta lg:w-[30%] ${small}`}>{when ?? momentText(e.at)} · {eventStaff(e)}</span>
+        <span className={`block text-gris-tinta lg:w-[30%] ${small}`}>{when ?? momentText(e.at)} · {eventDetail(e)}</span>
       </span>
-      <span className="flex justify-end lg:w-20">{isManual(e) && <ManualTag />}</span>
+      <span className="flex justify-end lg:w-20"><EventTag event={e} /></span>
     </>
   );
   // A deleted customer has no page to open.

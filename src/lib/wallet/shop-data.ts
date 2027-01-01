@@ -22,6 +22,7 @@ export type WalletShop = {
     welcome_stamp: boolean;
     stamp_expiry_days: number | null;
     birthday_reward_name: string | null;
+    birthday_surprise: boolean;
     max_stamps_per_day: number;
   };
   locations: {
@@ -39,7 +40,7 @@ export async function loadWalletShop(slug: string): Promise<WalletShop | null> {
     .select(
       `name, slug, brand_color, stamp_color, card_symbol, card_photo_url,
        programs(id, name, stamps_required, reward_name, middle_reward_at, middle_reward_name,
-                welcome_stamp, stamp_expiry_days, birthday_reward_name, max_stamps_per_day),
+                welcome_stamp, stamp_expiry_days, birthday_reward_name, birthday_surprise, max_stamps_per_day),
        locations(name, address, latitude, longitude, created_at)`,
     )
     .eq("slug", slug)
