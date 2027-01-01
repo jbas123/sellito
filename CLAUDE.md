@@ -50,7 +50,8 @@ shops, locations, staff, programs, form_fields, customers, cards, stamp_events, 
 3. Google Wallet card.
 4. Shop signup page (branded form, consent, "Add to wallet" button by device).
 5. Staff scanner + live card updates. (Demo-ready here.)
-6. Dashboard. 7. Shop settings + poster. 8. Automations (with the promos opt-out, see above). 9. Self-signup, billing (Mercado Pago), admin, privacy pages.
+6. Dashboard: DONE (6a and 6b tested by the owner and live on Vercel, 01/01/2027).
+7. Shop settings (card design, form fields, rules, locations) + poster. NEXT. Employees, phones and the birthday gift are already in "Mi local". 8. Automations (with the promos opt-out, see above). 9. Self-signup, billing (Mercado Pago), admin, privacy pages.
 
 ## Promised to customers (must be built)
 The signup page (/c/<slug>) and its privacy page promise these, so they are required, not optional:
@@ -69,12 +70,12 @@ The signup page (/c/<slug>) and its privacy page promise these, so they are requ
 - All the rules live in database functions (supabase/migrations/20261229000001_scanner.sql). The phone never gets the full WhatsApp number or, when searching, the card id.
 - Google allows 3 lock-screen messages per card per day; an undo sends none.
 
-## The panel must have (step 6), because of the scanner
+## The panel must have (step 6, DONE), because of the scanner
 - Employees: create, rename, turn off, and set or change their PIN (database function set_staff_pin).
 - History with the 'manual' stamps marked and a filter to review them.
 - Connected phones: see them and disconnect one (scanner_devices.revoked_at).
 
-## Panel, part 6a (decided)
+## Panel, part 6a (DONE)
 Design: https://claude.ai/artifact/SgsGFngRBJdj6qLf3QoVXR
 - "Reenviar tarjeta": only the owner, from the panel, for special cases: the customer changed number (correct it in "Editar datos", then resend; they keep their stamps), forgot the birth date they typed, or is not at the shop. It opens the owner's own WhatsApp with the message written. The link lasts 7 days; an expired one shows "Este link venció. Pedile uno nuevo al comercio."
 - Promos: the panel can only turn them OFF. The customer turns them back on by ticking the box again on the signup page (counter QR). A ticked box saves the new consent date; an unticked box changes nothing.
@@ -83,7 +84,7 @@ Design: https://claude.ai/artifact/SgsGFngRBJdj6qLf3QoVXR
 - To be really anonymous, nothing left may lead to the person: the card also gets a new random id (the old one is in the QR on their phone) and its wallet_devices rows are deleted.
 - The same WhatsApp can sign up again later, as a new customer from zero.
 
-## Panel, part 6b (decided)
+## Panel, part 6b (DONE)
 Design: https://claude.ai/artifact/AZKuhg9JqBtztVLahsRmz2
 - "Mi local" in the menu: employees and PINs, connected phones, birthday gift, and the owner's code.
 - The owner's code (4 digits) is asked to adjust stamps, undo a redeem, add an employee, change a PIN and turn an employee on again, in case the panel is left open on the counter. Choosing or changing it asks for the account password. 5 wrong codes = wait 5 minutes.
@@ -128,7 +129,7 @@ The texts of the signup page and the wallet card (back) follow the chosen mode (
 ## Design checkpoints (remind the owner)
 Before starting these steps, stop and remind the owner to decide the design first:
 - Before step 3: DONE (brand and card template decided, see above).
-- Step 3 (wallet card), step 4 (signup page), step 5 (scanner): DONE. Scanner design: https://claude.ai/artifact/NnyrPgWTt2tMPykAR3qhDx
+- Step 3 (wallet card), step 4 (signup page), step 5 (scanner), step 6 (panel): DONE. Scanner design: https://claude.ai/artifact/NnyrPgWTt2tMPykAR3qhDx
 - Before the first demo to shops: one polish pass over card, signup page and panel.
 - Step 7: poster and sticker.
 Until then, use a simple, clean, mobile-first style.
