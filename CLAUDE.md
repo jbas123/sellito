@@ -83,6 +83,13 @@ Design: https://claude.ai/artifact/SgsGFngRBJdj6qLf3QoVXR
 - To be really anonymous, nothing left may lead to the person: the card also gets a new random id (the old one is in the QR on their phone) and its wallet_devices rows are deleted.
 - The same WhatsApp can sign up again later, as a new customer from zero.
 
+## Panel, part 6b (design first: build nothing until the owner approves it)
+Employees and PINs, connected phones, the 2 birthday modes, and "Ajustar sellos":
+- "Ajustar sellos", from the customer's page, only the owner: add or remove stamps (e.g. an employee's mistake after the 5 minutes, a customer's claim, or the stamps of a paper card when a shop starts with Sellito).
+- It's confirmed with the owner's own 4-digit code, in case the panel is left open on the counter. The owner chooses it and can change it.
+- In the history it has its own label, "Ajuste" (not "Manual"), with an optional one-tap reason: "Error de un empleado", "Tarjeta de papel", "Reclamo del cliente" or "Otro".
+- It doesn't count in the week's numbers, never goes below 0 or above the card's total, and the wallet card is updated like with the scanner.
+
 ## Promos opt-out (required in step 8)
 - Every promo message must say how to stop receiving them (Ley 25.326 art. 27, Disposición DNPDP 4/2009). E.g. a last line: "Si no querés recibir más promos, respondé BAJA", and Sellito turns them off by itself.
 - Decide with the channel: BAJA only works where the customer can answer AND Sellito can read it (WhatsApp Business API). A message on the wallet card can't be answered: there it needs a link, e.g. "No quiero más promos" on the back of the card.
